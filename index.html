@@ -277,7 +277,7 @@
             <select id="s-status" class="px-2.5 py-1.5 rounded-lg border border-[var(--border)] bg-[var(--background)] text-[var(--foreground)]">
               <option value="all">Mọi trạng thái</option>
               <option value="live">Đang phát sóng</option>
-              <option value="ready">Đã lắp / Chờ mở</option>
+              <option value="ready">Đã lắp / Chờ phát sóng</option>
               <option value="deploy">Đang thi công / Kho</option>
               <option value="nego">Vướng CSHT VNPT</option>
               <option value="p2">Kế hoạch GĐ2</option>
@@ -330,7 +330,7 @@
             <div id="map-wrap" class="w-full overflow-x-auto"></div>
             <div class="px-3 py-2 border-t border-[var(--border)] flex flex-wrap items-center gap-3 text-xs text-[var(--muted-foreground)]">
               <span class="inline-flex items-center gap-1"><span class="dot" style="background:var(--success)"></span>Đang PS</span>
-              <span class="inline-flex items-center gap-1"><span class="dot" style="background:var(--primary)"></span>Đã lắp 2600</span>
+              <span class="inline-flex items-center gap-1"><span class="dot" style="background:var(--primary)"></span>Đã lắp / Chờ PS</span>
               <span class="inline-flex items-center gap-1"><span class="dot" style="background:var(--warning)"></span>Thi công/Kho</span>
               <span class="inline-flex items-center gap-1"><span class="dot" style="background:var(--error)"></span>Vướng CSHT VNPT</span>
               <span class="inline-flex items-center gap-1"><span class="dot" style="background:var(--muted-foreground)"></span>GĐ2</span>
@@ -352,7 +352,7 @@
 
     const ST = {
       live:   { label:'Đang phát sóng',      cls:'c-live',   color:'var(--success)' },
-      ready:  { label:'Đã lắp / Chờ mở',     cls:'c-ready',  color:'var(--primary)' },
+      ready:  { label:'Đã lắp / Chờ phát sóng', cls:'c-ready', color:'var(--primary)' },
       deploy: { label:'Đang thi công / Kho', cls:'c-deploy', color:'var(--warning)' },
       nego:   { label:'Vướng CSHT VNPT',     cls:'c-block',  color:'var(--error)' },
       p2:     { label:'Kế hoạch GĐ2',        cls:'c-off',    color:'var(--muted-foreground)' }
@@ -369,22 +369,22 @@
 
     /*__EMBEDDED_DATA_START__*/
     const DEFAULT_DATA = {
-      updatedLabel: '25/12/2026',
+      updatedLabel: '29/12/2026',
       sites: [
-        { id:'26DNI535', name:'DNILTHA0', group:'Cầu ống lồng T1', owner:'MobiFone', phase:1, lat:10.771456, lng:107.035272, s:2, t3:0, t4:1, t5:1, t7:1, ps3:0, ps4:1, ps5:1, ps7:0, status:'live',   lead:'Đài MN',     ps:'Live 4G/5G 2600 (Sec A: 2c 4G + 1c 5G)', blocker:'Đài MN mở khóa Sec B (120°); P.VT cấp Anten 700 & xuất kho Q9.', target:'24/12/2026' },
-        { id:'26DNI536', name:'DNILTHA1', group:'Cầu ống lồng T1', owner:'MobiFone', phase:1, lat:10.772607, lng:107.035250, s:2, t3:0, t4:1, t5:1, t7:1, ps3:0, ps4:1, ps5:1, ps7:0, status:'live',   lead:'Đài MN',     ps:'Live 4G/5G 2600 (Sec A: 2c 4G + 1c 5G)', blocker:'Đài MN mở khóa Sec B (270°); P.VT cấp Anten 700 & xuất kho Q9.', target:'24/12/2026' },
-        { id:'26DNI537', name:'DNILTHA2', group:'Cầu ống lồng T1', owner:'MobiFone', phase:1, lat:10.772606, lng:107.037668, s:2, t3:0, t4:1, t5:1, t7:1, ps3:0, ps4:2, ps5:2, ps7:0, status:'live',   lead:'P.VT (TT1)', ps:'Live đủ 4G/5G 2600 (4c 4G + 2c 5G)',     blocker:'2600 đã xong; P.VT cấp Anten 700 & P.TD lắp bổ sung lớp 700.', target:'24/12/2026' },
-        { id:'26DNI538', name:'DNILTHA3', group:'Cầu ống lồng T1', owner:'MobiFone', phase:1, lat:10.775072, lng:107.038631, s:2, t3:0, t4:1, t5:1, t7:1, ps3:0, ps4:0, ps5:0, ps7:0, status:'ready',  lead:'Đài MN',     ps:'Xong lắp 4G/5G 2600 & CDD 23/12',        blocker:'Đài MN mở sóng 2600 (TCT cấp License 5G); P.TD lắp lớp 700.', target:'Tuần 52/2026' },
-        { id:'26DNI539', name:'DNILTHA4', group:'Cầu ống lồng T1', owner:'MobiFone', phase:1, lat:10.776920, lng:107.037207, s:2, t3:0, t4:1, t5:1, t7:1, ps3:0, ps4:0, ps5:0, ps7:0, status:'ready',  lead:'Đài MN',     ps:'Xong lắp 4G/5G 2600 & CDD 23/12',        blocker:'Đài MN mở sóng 2600 (TCT cấp License 5G); P.TD lắp lớp 700.', target:'Tuần 52/2026' },
-        { id:'26DNI540', name:'DNILTHA5', group:'Cầu ống lồng T1', owner:'MobiFone', phase:1, lat:10.776924, lng:107.038601, s:2, t3:0, t4:1, t5:1, t7:1, ps3:0, ps4:0, ps5:0, ps7:0, status:'ready',  lead:'Đài MN',     ps:'Xong lắp 4G/5G 2600 & CDD 23/12',        blocker:'Đài MN mở sóng 2600 (TCT cấp License 5G); P.TD lắp lớp 700.', target:'Tuần 52/2026' },
-        { id:'26DNI541', name:'DNILTHA6', group:'Cầu ống lồng T1', owner:'MobiFone', phase:1, lat:10.775052, lng:107.040218, s:2, t3:0, t4:1, t5:1, t7:1, ps3:0, ps4:0, ps5:0, ps7:0, status:'ready',  lead:'Đài MN',     ps:'Hub BB — xong lắp 2600 & CDD',           blocker:'Đài MN tích hợp Hub BB mở sóng 2600; P.TD lắp lớp 700.', target:'Tuần 52/2026' },
-        { id:'26DNI542', name:'DNILTHA7', group:'Cầu ống lồng T1', owner:'MobiFone', phase:1, lat:10.776615, lng:107.042394, s:2, t3:0, t4:1, t5:1, t7:1, ps3:0, ps4:0, ps5:0, ps7:0, status:'ready',  lead:'Đài MN',     ps:'Xong lắp 4G/5G 2600 & CDD 23/12',        blocker:'Đài MN mở sóng 2600 (TCT cấp License 5G); P.TD lắp lớp 700.', target:'Tuần 52/2026' },
-        { id:'26DNI543', name:'DNILTHA8', group:'Cầu ống lồng T1', owner:'MobiFone', phase:1, lat:10.778926, lng:107.043214, s:2, t3:0, t4:1, t5:1, t7:1, ps3:0, ps4:0, ps5:0, ps7:0, status:'ready',  lead:'Đài MN',     ps:'Xong lắp 4G/5G 2600 & CDD 23/12',        blocker:'Đài MN mở sóng 2600 (TCT cấp License 5G); P.TD lắp lớp 700.', target:'Tuần 52/2026' },
-        { id:'26DNI544', name:'DNILTHA9', group:'Cầu ống lồng T1', owner:'MobiFone', phase:1, lat:10.777050, lng:107.043722, s:2, t3:0, t4:1, t5:1, t7:1, ps3:0, ps4:0, ps5:0, ps7:0, status:'ready',  lead:'Đài MN',     ps:'Xong lắp 4G/5G 2600 & CDD 23/12',        blocker:'Đài MN mở sóng 2600 (TCT cấp License 5G); P.TD lắp lớp 700.', target:'Tuần 52/2026' },
-        { id:'26DNI532', name:'DNILTH54', group:'Nóc nhà xe CPB', owner:'MobiFone', phase:1, lat:10.770390, lng:107.039880, s:2, t3:1, t4:1, t5:1, t7:1, ps3:0, ps4:0, ps5:0, ps7:0, status:'deploy', lead:'P.TD (TT1)', ps:'Chưa PS — Xong CDD & Spare', blocker:'P.TD hoàn thiện cột Pump 5m & 6 gá treo; Đài MN xuất kho Q9; P.VT cấp 2 Anten.', target:'Tuần 52/2026' },
-        { id:'26DNI533', name:'DNILTH55', group:'Nóc nhà xe CPB', owner:'MobiFone', phase:1, lat:10.772140, lng:107.042510, s:2, t3:1, t4:1, t5:1, t7:1, ps3:0, ps4:0, ps5:0, ps7:0, status:'deploy', lead:'P.TD (TT1)', ps:'Chưa PS — Xong CDD & Spare', blocker:'P.TD hoàn thiện cột Pump 5m & 6 gá treo; Đài MN xuất kho Q9; P.VT cấp 2 Anten.', target:'Tuần 52/2026' },
-        { id:'26DNI534', name:'DNILTH56', group:'Nóc nhà xe CPB', owner:'MobiFone', phase:1, lat:10.772990, lng:107.043500, s:2, t3:1, t4:1, t5:1, t7:1, ps3:0, ps4:0, ps5:0, ps7:0, status:'deploy', lead:'P.TD (TT1)', ps:'Chưa PS — Xong CDD & Spare', blocker:'P.TD hoàn thiện cột Pump 5m & 6 gá treo; Đài MN xuất kho Q9; P.VT cấp 2 Anten.', target:'Tuần 52/2026' },
-        { id:'26DNI550', name:'DNILTH57', group:'Nóc nhà xe CPB', owner:'MobiFone', phase:1, lat:10.771290, lng:107.041296, s:2, t3:1, t4:1, t5:1, t7:1, ps3:0, ps4:0, ps5:0, ps7:0, status:'deploy', lead:'P.TD (TT1)', ps:'Chưa PS — Xong CDD & Spare', blocker:'P.TD hoàn thiện cột Pump 5m & 6 gá treo; Đài MN xuất kho Q9; P.VT cấp 2 Anten.', target:'Tuần 52/2026' },
+        { id:'26DNI535', name:'DNILTHA0', group:'Cầu ống lồng T1', owner:'MobiFone', phase:1, lat:10.771456, lng:107.035272, s:2, t3:0, t4:1, t5:1, t7:1, ps3:0, ps4:1, ps5:1, ps7:0, status:'live',   lead:'Đài MN',     ps:'Live 4G/5G 2600 (Sec A: 2c 4G + 1c 5G) • 700 chưa lắp', blocker:'Đài MN mở khóa Sec B (120°); P.TD lắp lớp 700 (đã cấp đủ Anten, RU, BB).', target:'24/12/2026' },
+        { id:'26DNI536', name:'DNILTHA1', group:'Cầu ống lồng T1', owner:'MobiFone', phase:1, lat:10.772607, lng:107.035250, s:2, t3:0, t4:1, t5:1, t7:1, ps3:0, ps4:1, ps5:1, ps7:0, status:'live',   lead:'Đài MN',     ps:'Live 4G/5G 2600 (Sec A: 2c 4G + 1c 5G) • 700 chưa lắp', blocker:'Đài MN mở khóa Sec B (270°); P.TD lắp lớp 700 (đã cấp đủ Anten, RU, BB).', target:'24/12/2026' },
+        { id:'26DNI537', name:'DNILTHA2', group:'Cầu ống lồng T1', owner:'MobiFone', phase:1, lat:10.772606, lng:107.037668, s:2, t3:0, t4:1, t5:1, t7:1, ps3:0, ps4:2, ps5:2, ps7:0, status:'live',   lead:'P.TD (TT1)', ps:'Live đủ 4G/5G 2600 (4c 4G + 2c 5G) • 700 chưa lắp',     blocker:'4G/5G 2600 đã xong; P.TD triển khai lắp lớp 700 (đã cấp đủ Anten, RU, BB).', target:'24/12/2026' },
+        { id:'26DNI538', name:'DNILTHA3', group:'Cầu ống lồng T1', owner:'MobiFone', phase:1, lat:10.775072, lng:107.038631, s:2, t3:0, t4:1, t5:1, t7:1, ps3:0, ps4:0, ps5:0, ps7:0, status:'ready',  lead:'Đài MN',     ps:'Đã lắp xong 4G/5G 2600 • 700 chưa lắp',                  blocker:'Đài MN mở sóng 4G/5G 2600 (TCT cấp License); P.TD lắp lớp 700 (đủ Anten, RU, BB).', target:'Tuần 52/2026' },
+        { id:'26DNI539', name:'DNILTHA4', group:'Cầu ống lồng T1', owner:'MobiFone', phase:1, lat:10.776920, lng:107.037207, s:2, t3:0, t4:1, t5:1, t7:1, ps3:0, ps4:0, ps5:0, ps7:0, status:'ready',  lead:'Đài MN',     ps:'Đã lắp xong 4G/5G 2600 • 700 chưa lắp',                  blocker:'Đài MN mở sóng 4G/5G 2600 (TCT cấp License); P.TD lắp lớp 700 (đủ Anten, RU, BB).', target:'Tuần 52/2026' },
+        { id:'26DNI540', name:'DNILTHA5', group:'Cầu ống lồng T1', owner:'MobiFone', phase:1, lat:10.776924, lng:107.038601, s:2, t3:0, t4:1, t5:1, t7:1, ps3:0, ps4:0, ps5:0, ps7:0, status:'ready',  lead:'Đài MN',     ps:'Đã lắp xong 4G/5G 2600 • 700 chưa lắp',                  blocker:'Đài MN mở sóng 4G/5G 2600 (TCT cấp License); P.TD lắp lớp 700 (đủ Anten, RU, BB).', target:'Tuần 52/2026' },
+        { id:'26DNI541', name:'DNILTHA6', group:'Cầu ống lồng T1', owner:'MobiFone', phase:1, lat:10.775052, lng:107.040218, s:2, t3:0, t4:1, t5:1, t7:1, ps3:0, ps4:0, ps5:0, ps7:0, status:'ready',  lead:'Đài MN',     ps:'Hub BB — Đã lắp xong 4G/5G 2600 • 700 chưa lắp',         blocker:'Đài MN tích hợp Hub BB mở sóng 2600; P.TD lắp lớp 700 (đã cấp đủ Anten, RU, BB).', target:'Tuần 52/2026' },
+        { id:'26DNI542', name:'DNILTHA7', group:'Cầu ống lồng T1', owner:'MobiFone', phase:1, lat:10.776615, lng:107.042394, s:2, t3:0, t4:1, t5:1, t7:1, ps3:0, ps4:0, ps5:0, ps7:0, status:'ready',  lead:'Đài MN',     ps:'Đã lắp xong 4G/5G 2600 • 700 chưa lắp',                  blocker:'Đài MN mở sóng 4G/5G 2600 (TCT cấp License); P.TD lắp lớp 700 (đủ Anten, RU, BB).', target:'Tuần 52/2026' },
+        { id:'26DNI543', name:'DNILTHA8', group:'Cầu ống lồng T1', owner:'MobiFone', phase:1, lat:10.778926, lng:107.043214, s:2, t3:0, t4:1, t5:1, t7:1, ps3:0, ps4:0, ps5:0, ps7:0, status:'ready',  lead:'Đài MN',     ps:'Đã lắp xong 4G/5G 2600 • 700 chưa lắp',                  blocker:'Đài MN mở sóng 4G/5G 2600 (TCT cấp License); P.TD lắp lớp 700 (đủ Anten, RU, BB).', target:'Tuần 52/2026' },
+        { id:'26DNI544', name:'DNILTHA9', group:'Cầu ống lồng T1', owner:'MobiFone', phase:1, lat:10.777050, lng:107.043722, s:2, t3:0, t4:1, t5:1, t7:1, ps3:0, ps4:0, ps5:0, ps7:0, status:'ready',  lead:'Đài MN',     ps:'Đã lắp xong 4G/5G 2600 • 700 chưa lắp',                  blocker:'Đài MN mở sóng 4G/5G 2600 (TCT cấp License); P.TD lắp lớp 700 (đủ Anten, RU, BB).', target:'Tuần 52/2026' },
+        { id:'26DNI532', name:'DNILTH54', group:'Nóc nhà xe CPB', owner:'MobiFone', phase:1, lat:10.770390, lng:107.039880, s:2, t3:1, t4:1, t5:1, t7:1, ps3:0, ps4:0, ps5:0, ps7:0, status:'ready',  lead:'Đài MN',     ps:'Đã lắp hoàn chỉnh 3G/4G/5G 2600 & 5G 700 — Chờ phát sóng', blocker:'Đã lắp xong đủ 3G/4G/5G 2600 & 5G 700; Đài MN tích hợp mở sóng (TCT cấp License).', target:'Tuần 52/2026' },
+        { id:'26DNI533', name:'DNILTH55', group:'Nóc nhà xe CPB', owner:'MobiFone', phase:1, lat:10.772140, lng:107.042510, s:2, t3:1, t4:1, t5:1, t7:1, ps3:0, ps4:0, ps5:0, ps7:0, status:'deploy', lead:'P.TD (TT1)', ps:'Chưa lắp — Xong CDD & Spare (2/4 vị trí còn lại)',         blocker:'P.TD hoàn thiện CSHT & lắp đặt 02 trạm nóc nhà xe còn lại (533, 534).', target:'Tuần 52/2026' },
+        { id:'26DNI534', name:'DNILTH56', group:'Nóc nhà xe CPB', owner:'MobiFone', phase:1, lat:10.772990, lng:107.043500, s:2, t3:1, t4:1, t5:1, t7:1, ps3:0, ps4:0, ps5:0, ps7:0, status:'deploy', lead:'P.TD (TT1)', ps:'Chưa lắp — Xong CDD & Spare (2/4 vị trí còn lại)',         blocker:'P.TD hoàn thiện CSHT & lắp đặt 02 trạm nóc nhà xe còn lại (533, 534).', target:'Tuần 52/2026' },
+        { id:'26DNI550', name:'DNILTH57', group:'Nóc nhà xe CPB', owner:'MobiFone', phase:1, lat:10.771290, lng:107.041296, s:2, t3:1, t4:1, t5:1, t7:1, ps3:0, ps4:0, ps5:0, ps7:0, status:'ready',  lead:'Đài MN',     ps:'Đã lắp hoàn chỉnh 3G/4G/5G 2600 & 5G 700 — Chờ phát sóng', blocker:'Đã lắp xong đủ 3G/4G/5G 2600 & 5G 700; Đài MN tích hợp mở sóng (TCT cấp License).', target:'Tuần 52/2026' },
         { id:'26DNI501', name:'DNILTH50', group:'Outdoor VNPT GĐ1', owner:'VNPT', phase:1, lat:10.751824, lng:107.016940, s:3, t3:1, t4:1, t5:1, t7:0, ps3:0, ps4:0, ps5:0, ps7:0, status:'nego', lead:'MBF ĐNa', ps:'Chưa PS — Cột VNPT & CDD xong', blocker:'MBF ĐNa chốt bàn giao cột VNPT & điều chuyển 5G nội tỉnh.', target:'Gấp (Đợt 1)' },
         { id:'26DNI504', name:'DNILTH36', group:'Outdoor VNPT GĐ1', owner:'VNPT', phase:1, lat:10.767360, lng:107.035420, s:3, t3:1, t4:1, t5:1, t7:1, ps3:0, ps4:0, ps5:0, ps7:0, status:'nego', lead:'MBF ĐNa', ps:'Chưa PS — Cột VNPT & CDD xong', blocker:'MBF ĐNa chốt cột VNPT, di dời 3G/4G LTH36 & swap 5G DNIAVI16.', target:'Gấp (Đợt 1)' },
         { id:'26DNI505', name:'DNILTH37', group:'Outdoor VNPT GĐ1', owner:'VNPT', phase:1, lat:10.775027, lng:107.046082, s:3, t3:1, t4:1, t5:1, t7:1, ps3:0, ps4:0, ps5:0, ps7:0, status:'nego', lead:'MBF ĐNa', ps:'Chưa PS — Cột VNPT & CDD xong', blocker:'MBF ĐNa chốt cột VNPT, di dời 3G/4G LTH37 & ĐC 5G DNITAA08.', target:'Gấp (Đợt 1)' },
@@ -428,20 +428,20 @@
           'Chốt bàn giao 07 cột 30m VNPT (VB nhắc 16/12) & nhận bàn giao 04 cột Viettel.',
           'Di dời 3 bộ 3G/4G (LTH36/37/38) & điều chuyển 15 bộ 5G 2600 nội tỉnh ĐNa.'
         ], coord:'P.TD, P.VT' },
-        { unit:'Phòng Truyền dẫn (TT1)', scope:'9 hạng mục GĐ1', level:'Ưu tiên cao', items:[
-          'Hoàn thiện CSHT 04 trạm nóc nhà xe (Pump 5m) & giao nhà thầu làm 24 gá treo.',
-          'Đẩy nhanh thi công 04 cột Monopole 30m MBF (520, 522, 527, 529).',
-          'Lắp đặt lớp 4G/5G 700 tại 10 cầu ống lồng & triển khai DAS TTTM/Nhà xe (Q1/2027).'
+        { unit:'Phòng Truyền dẫn (TT1)', scope:'7 hạng mục + 700 cầu', level:'Ưu tiên cao', items:[
+          'Hoàn thiện CSHT & lắp 02 trạm nóc nhà xe còn lại (533, 534) — đã lắp hoàn chỉnh 532 & 550.',
+          'Lắp bổ sung lớp 700 tại 10 cầu ống lồng (đã cấp đủ Anten, RU, BB).',
+          'Đẩy nhanh thi công 04 cột Monopole 30m MBF (520, 522, 527, 529) & DAS TTTM (Q1/2027).'
         ], coord:'MBF ĐNa, P.VT' },
-        { unit:'Đài VHKT Miền Nam', scope:'10 cầu + Kho Q9', level:'Khẩn cấp', items:[
+        { unit:'Đài VHKT Miền Nam', scope:'9 vị trí chờ PS + A0/A1', level:'Khẩn cấp', items:[
           'Mở khóa 06 cell Sector B đang khóa tại DNILTHA0 (120°) & DNILTHA1 (270°).',
-          'Tích hợp, mở sóng 07 cầu ống lồng A3–A9 đã hoàn thành lắp đặt 4G/5G 2600.',
-          'Thực hiện xuất kho Q9 theo TTr 21/12 (144 Jumper, 44 đầu nguồn RRU, 52 SFP RU).'
+          'Tích hợp phát sóng 07 cầu A3–A9 (4G/5G 2600) & 02 trạm nóc nhà xe 532, 550 (đủ 3G/4G/5G 2600 & 5G 700).',
+          'Xuất kho Q9 vật tư phụ trợ còn lại theo TTr 21/12.'
         ], coord:'P.TD, P.VT' },
-        { unit:'Phòng Vô tuyến (TT1)', scope:'Thiết bị 700 & IBC', level:'Ưu tiên cao', items:[
-          'Hoàn tất mua sắm & cấp 28 Anten Compact 700-900 (20 cầu + 8 nóc nhà xe).',
-          'Xuất hàng Spare 28 RU 700 + 5 BB 6631 & mượn đầu nguồn/nhãn ERA.',
-          'Chủ trì lắp đặt & phát sóng lớp 5G IBC Nhà ga T1 ngay khi chốt xong mặt bằng DAS.'
+        { unit:'Phòng Vô tuyến (TT1)', scope:'Thiết bị & IBC T1', level:'Ưu tiên cao', items:[
+          'Đã cấp đủ Anten, RU, BB cho 10 cầu ống lồng & 02 trạm nóc nhà xe (532, 550).',
+          'Chủ trì lắp đặt & phát sóng lớp 5G IBC Nhà ga T1 ngay khi MBF ĐNa chốt mặt bằng DAS.',
+          'Phối hợp tối ưu vùng phủ & tham số vô tuyến cụm T1 – Nóc nhà xe sau mở sóng.'
         ], coord:'Đài MN, MBF ĐNa' },
         { unit:'TCT & Lãnh đạo TT1', scope:'Phê duyệt nguồn', level:'Phê duyệt', items:[
           'TCT: Cấp chính thức 271 License Ericsson (77 3G, 97 4G, 97 5G — VB 6397).',
@@ -663,7 +663,7 @@
     function mapStatusCode(txt) {
       const s = String(txt || '').toLowerCase();
       if (s.includes('phát sóng') || s === 'live') return 'live';
-      if (s.includes('đã lắp') || s.includes('chờ mở') || s === 'ready') return 'ready';
+      if (s.includes('đã lắp') || s.includes('chờ mở') || s.includes('chờ phát sóng') || s === 'ready') return 'ready';
       if (s.includes('vướng') || s.includes('đàm phán') || s === 'nego') return 'nego';
       if (s.includes('gđ2') || s.includes('gd2') || s === 'p2') return 'p2';
       return 'deploy';
@@ -816,13 +816,18 @@
       const c7Tot = sum(p1, s => s.t7 ? s.s : 0), c7Live = sum(p1, s => s.t7 ? s.ps7 : 0);
       const pct = (a, b) => b ? Math.round((a / b) * 100) : 0;
 
+      const c3Ready = sum(p1.filter(s => s.status === 'ready'), s => s.t3 ? s.s : 0);
+      const c4Ready = sum(p1.filter(s => s.status === 'ready'), s => s.t4 ? s.s : 0);
+      const c5Ready = sum(p1.filter(s => s.status === 'ready'), s => s.t5 ? s.s : 0);
+      const c7Ready = sum(p1.filter(s => s.status === 'ready' && !s.group.includes('Cầu')), s => s.t7 ? s.s : 0);
+
       // 100% REAL ON-AIR PERCENTAGES (No weighted inflation!)
       const cards = [
-        { title:'Phát sóng thực GĐ1', big:`${liveP1}/${p1.length}`, sub:`vị trí Live (+${readyP1} đã lắp)`, pct:pctLiveP1, lbl:`${pctLiveP1}%`, col:'var(--success)' },
-        { title:'Lớp 3G (GĐ1)',       big:`${c3Live}/${c3Tot}`,     sub:'sector Live • Chờ CSHT/cột',    pct:pct(c3Live,c3Tot), lbl:`${pct(c3Live,c3Tot)}%`, col:'var(--muted-foreground)' },
-        { title:'Lớp 4G (GĐ1)',       big:`${c4Live}/${c4Tot}`,     sub:'sector Live (8/12 cell 2CC)',   pct:pct(c4Live,c4Tot), lbl:`${pct(c4Live,c4Tot)}%`, col:'var(--primary)' },
-        { title:'Lớp 5G 2600',        big:`${c5Live}/${c5Tot}`,     sub:'cell Live (+14 cell đã lắp)',   pct:pct(c5Live,c5Tot), lbl:`${pct(c5Live,c5Tot)}%`, col:'var(--success)' },
-        { title:'Lớp 4G/5G 700',      big:`${c7Live}/${c7Tot}`,     sub:'sector Live • Chờ Anten/Kho',   pct:pct(c7Live,c7Tot), lbl:`${pct(c7Live,c7Tot)}%`, col:'var(--warning)' }
+        { title:'Phát sóng thực GĐ1', big:`${liveP1}/${p1.length}`, sub:`vị trí Live (+${readyP1} chờ PS)`,     pct:pctLiveP1, lbl:`${pctLiveP1}%`, col:'var(--success)' },
+        { title:'Lớp 3G (GĐ1)',       big:`${c3Live}/${c3Tot}`,     sub:`sec Live (+${c3Ready} sec chờ PS)`,    pct:pct(c3Live,c3Tot), lbl:`${pct(c3Live,c3Tot)}%`, col:'var(--muted-foreground)' },
+        { title:'Lớp 4G (GĐ1)',       big:`${c4Live}/${c4Tot}`,     sub:`sec Live (+${c4Ready} sec chờ PS)`,    pct:pct(c4Live,c4Tot), lbl:`${pct(c4Live,c4Tot)}%`, col:'var(--primary)' },
+        { title:'Lớp 5G 2600',        big:`${c5Live}/${c5Tot}`,     sub:`cell Live (+${c5Ready} cell chờ PS)`,  pct:pct(c5Live,c5Tot), lbl:`${pct(c5Live,c5Tot)}%`, col:'var(--success)' },
+        { title:'Lớp 4G/5G 700',      big:`${c7Live}/${c7Tot}`,     sub:`sec Live (+${c7Ready} nhà xe • 10 cầu chưa lắp)`, pct:pct(c7Live,c7Tot), lbl:`${pct(c7Live,c7Tot)}%`, col:'var(--warning)' }
       ];
 
       document.getElementById('tech-gauges').innerHTML = cards.map(c => `
@@ -998,9 +1003,10 @@
         </svg>`;
     }
 
-    function siteTechPill(has, liveCnt, totalSec, label, stCode) {
+    function siteTechPill(has, liveCnt, totalSec, label, stCode, notInstalled) {
       if (!has) return `<span class="tech-pill c-off">${label}</span>`;
       if (liveCnt > 0) return `<span class="tech-pill c-live">${label} ${liveCnt}/${totalSec}</span>`;
+      if (notInstalled) return `<span class="tech-pill c-deploy" title="Chưa lắp">${label}</span>`;
       const cls = stCode === 'live' ? 'c-deploy' : (ST[stCode]?.cls || 'c-deploy');
       return `<span class="tech-pill ${cls}">${label}</span>`;
     }
@@ -1041,7 +1047,7 @@
                 ${siteTechPill(s.t3, s.ps3, s.s, '3G', s.status)}
                 ${siteTechPill(s.t4, s.ps4, s.s, '4G', s.status)}
                 ${siteTechPill(s.t5, s.ps5, s.s, '5G', s.status)}
-                ${siteTechPill(s.t7, s.ps7, s.s, '700', s.status)}
+                ${siteTechPill(s.t7, s.ps7, s.s, '700', s.status, (s.ps || '').toLowerCase().includes('700 chưa lắp'))}
               </div>
             </td>
             <td class="py-2 px-3 whitespace-nowrap">${statusCell}<div class="text-[var(--muted-foreground)] mt-0.5">${s.ps}</div></td>
@@ -1110,7 +1116,7 @@
             ${siteTechPill(s.t3, s.ps3, s.s, '3G', s.status)}
             ${siteTechPill(s.t4, s.ps4, s.s, '4G', s.status)}
             ${siteTechPill(s.t5, s.ps5, s.s, '5G', s.status)}
-            ${siteTechPill(s.t7, s.ps7, s.s, '700', s.status)}
+            ${siteTechPill(s.t7, s.ps7, s.s, '700', s.status, (s.ps || '').toLowerCase().includes('700 chưa lắp'))}
           </div>
           <div class="flex items-center gap-2 text-xs">
             <span class="text-[var(--muted-foreground)]">Đơn vị chủ trì gỡ vướng:</span>
