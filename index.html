@@ -1,0 +1,1169 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Dashboard Phát sóng 3G/4G/5G — Sân bay Long Thành (Cloud)</title>
+  <script src="https://www.gstatic.com/antigravity/web/dev/tailwindcss.min.js"></script>
+  <style>
+    :root {
+      --background: #f6f8fb;
+      --card: #ffffff;
+      --foreground: #0f172a;
+      --muted-foreground: #64748b;
+      --border: #e2e8f0;
+      --primary: #0057b8;
+      --primary-foreground: #ffffff;
+      --success: #15803d;
+      --warning: #b45309;
+      --error: #dc2626;
+      --chart-3: #7c3aed;
+    }
+    html.dark {
+      --background: #0b1120;
+      --card: #111827;
+      --foreground: #f1f5f9;
+      --muted-foreground: #94a3b8;
+      --border: #1f2937;
+      --primary: #3b82f6;
+      --primary-foreground: #ffffff;
+      --success: #22c55e;
+      --warning: #f59e0b;
+      --error: #ef4444;
+      --chart-3: #a78bfa;
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; padding: 0; }
+    .seg-wrap {
+      background: color-mix(in srgb, var(--border) 48%, transparent);
+      padding: 3px;
+      border-radius: 12px;
+      display: inline-flex;
+      gap: 2px;
+    }
+    .seg-btn {
+      padding: 6px 14px;
+      border-radius: 9px;
+      font-size: 13px;
+      font-weight: 500;
+      color: var(--muted-foreground);
+      transition: all 0.15s ease;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+    .seg-btn.active {
+      background: var(--card);
+      color: var(--foreground);
+      font-weight: 600;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.08);
+    }
+    .bento {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+    }
+    .bento-soft {
+      background: color-mix(in srgb, var(--background) 68%, var(--card));
+      border: 1px solid var(--border);
+      border-radius: 12px;
+    }
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 2px 9px;
+      border-radius: 9999px;
+      font-size: 12px;
+      font-weight: 500;
+      white-space: nowrap;
+    }
+    .tech-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 3px;
+      padding: 2px 7px;
+      border-radius: 6px;
+      font-size: 12px;
+      font-weight: 600;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      white-space: nowrap;
+    }
+    .lead-tag {
+      display: inline-flex;
+      align-items: center;
+      padding: 2px 8px;
+      border-radius: 6px;
+      font-size: 12px;
+      font-weight: 600;
+      white-space: nowrap;
+    }
+    .dot { width: 6px; height: 6px; border-radius: 9999px; display: inline-block; flex-shrink: 0; }
+    .c-live   { background: color-mix(in srgb, var(--success) 15%, transparent); color: var(--success); border: 1px solid color-mix(in srgb, var(--success) 34%, transparent); }
+    .c-ready  { background: color-mix(in srgb, var(--primary) 14%, transparent); color: var(--primary); border: 1px solid color-mix(in srgb, var(--primary) 34%, transparent); }
+    .c-deploy { background: color-mix(in srgb, var(--warning) 15%, transparent); color: var(--warning); border: 1px solid color-mix(in srgb, var(--warning) 34%, transparent); }
+    .c-block  { background: color-mix(in srgb, var(--error) 14%, transparent);   color: var(--error);   border: 1px solid color-mix(in srgb, var(--error) 34%, transparent); }
+    .c-purple { background: color-mix(in srgb, var(--chart-3) 15%, transparent); color: var(--chart-3); border: 1px solid color-mix(in srgb, var(--chart-3) 34%, transparent); }
+    .c-off    { background: color-mix(in srgb, var(--border) 50%, transparent);  color: var(--muted-foreground); border: 1px solid transparent; opacity: 0.62; }
+    .bar-bg   { height: 7px; border-radius: 9999px; background: color-mix(in srgb, var(--border) 65%, transparent); overflow: hidden; }
+    .row-h:hover { background: color-mix(in srgb, var(--primary) 5%, transparent); }
+    .map-node { cursor: pointer; }
+    .scroll-x::-webkit-scrollbar { height: 6px; width: 6px; }
+    .scroll-x::-webkit-scrollbar-thumb { background: var(--border); border-radius: 3px; }
+    #drop-overlay {
+      position: fixed; inset: 0; z-index: 60;
+      background: color-mix(in srgb, var(--background) 85%, transparent);
+      backdrop-filter: blur(4px);
+      display: none; align-items: center; justify-content: center;
+    }
+    #drop-overlay.show { display: flex; }
+    @media print { .no-print { display: none !important; } }
+  </style>
+</head>
+<body class="bg-[var(--background)] text-[var(--foreground)] antialiased min-h-screen">
+
+  <!-- DRAG & DROP EXCEL OVERLAY -->
+  <div id="drop-overlay">
+    <div class="bento p-8 text-center space-y-2 border-2 border-dashed" style="border-color:var(--primary)">
+      <div class="text-base font-bold text-[var(--primary)]">Thả file Excel Template (.xlsx) vào đây</div>
+      <div class="text-xs text-[var(--muted-foreground)]">Tự động đọc 3 sheet &amp; đồng bộ lên dữ liệu chung Supabase cho toàn bộ các đơn vị</div>
+    </div>
+  </div>
+
+  <div class="max-w-[1400px] mx-auto px-3 sm:px-5 py-4 space-y-4">
+
+    <!-- TOP BAR -->
+    <header class="bento px-4 py-3.5 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3">
+      <div class="flex items-start sm:items-center gap-3 min-w-0">
+        <div class="w-10 h-10 rounded-xl flex items-center justify-center shrink-0 font-bold text-sm" style="background:color-mix(in srgb, var(--primary) 16%, transparent); color:var(--primary); border:1px solid color-mix(in srgb, var(--primary) 32%, transparent)">
+          LT
+        </div>
+        <div class="min-w-0">
+          <div class="flex flex-wrap items-center gap-2">
+            <h1 class="text-base sm:text-lg font-bold tracking-tight text-[var(--foreground)]">Tiến độ Phát sóng 3G / 4G / 5G — Sân bay Long Thành</h1>
+            <span id="cloud-pill" class="pill c-ready"><span class="dot" style="background:var(--primary)"></span>Đang kết nối Cloud...</span>
+          </div>
+          <p class="text-xs text-[var(--muted-foreground)] mt-0.5">
+            MobiFone (TT1 &amp; MBF Đồng Nai) • Mục tiêu GĐ1: <b>31 hạng mục</b> (+14 GĐ2 = 45) • Dữ liệu chung Supabase (tự đồng bộ khi nhập Excel)
+          </p>
+        </div>
+      </div>
+
+      <div class="flex flex-wrap items-center justify-between lg:justify-end gap-2 no-print">
+        <div class="seg-wrap overflow-x-auto">
+          <button class="seg-btn active" data-tab="overview">Tổng quan</button>
+          <button class="seg-btn" data-tab="sites">45 Vị trí (3G/4G/5G)</button>
+          <button class="seg-btn" data-tab="map">Bản đồ</button>
+        </div>
+        <div class="flex flex-wrap items-center gap-1.5">
+          <input id="xlsx-input" type="file" accept=".xlsx" class="hidden" />
+          <button onclick="pullFromCloud(true)" class="px-2.5 py-1.5 text-xs font-medium rounded-lg border border-[var(--border)] bg-[var(--background)] hover:border-[var(--primary)] cursor-pointer" title="Tải dữ liệu mới nhất từ dữ liệu chung">Làm mới</button>
+          <button id="edit-toggle-btn" onclick="toggleEditMode()" class="px-2.5 py-1.5 text-xs font-medium rounded-lg border border-[var(--border)] bg-[var(--background)] hover:border-[var(--warning)] cursor-pointer" title="Bật/tắt chế độ chỉnh sửa trực tiếp">Chỉ xem</button>
+          <button onclick="document.getElementById('xlsx-input').click()" class="px-3 py-1.5 text-xs font-semibold rounded-lg cursor-pointer" style="background:var(--primary); color:var(--primary-foreground)">
+            Nhập Excel &amp; Đẩy Cloud
+          </button>
+          <button onclick="exportCSV()" class="px-2.5 py-1.5 text-xs font-medium rounded-lg border border-[var(--border)] bg-[var(--background)] hover:border-[var(--primary)] cursor-pointer">CSV</button>
+          <button onclick="window.print()" class="px-2.5 py-1.5 text-xs font-medium rounded-lg border border-[var(--border)] bg-[var(--background)] hover:border-[var(--primary)] cursor-pointer">In PDF</button>
+          <button id="theme-btn" onclick="toggleTheme()" class="px-2.5 py-1.5 text-xs font-medium rounded-lg border border-[var(--border)] bg-[var(--background)] hover:border-[var(--primary)] cursor-pointer" title="Chuyển giao diện Sáng / Tối">Tối</button>
+        </div>
+      </div>
+    </header>
+
+    <!-- TOAST FEEDBACK -->
+    <div id="sync-banner" class="hidden bento-soft px-4 py-2.5 flex items-center justify-between gap-2 text-xs">
+      <span id="sync-msg" class="font-medium"></span>
+      <button onclick="document.getElementById('sync-banner').classList.add('hidden')" class="text-[var(--muted-foreground)] cursor-pointer">Đóng</button>
+    </div>
+
+    <!-- ================= TAB 1: MODERN BENTO OVERVIEW ================= -->
+    <section id="tab-overview" class="tab-panel space-y-4">
+
+      <!-- ROW 1: 5 RADIAL RINGS (REAL ON-AIR RATE ONLY — NO INFLATION!) -->
+      <div id="tech-gauges" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3"></div>
+
+      <!-- ROW 2: BENTO MAIN — GROUP PROGRESS + TECH + LEAD UNIT (8) | LIVE DATA/USER/SPEED (4) -->
+      <div class="grid grid-cols-1 xl:grid-cols-12 gap-4">
+
+        <!-- LEFT: 8 GROUPS -->
+        <div class="xl:col-span-8 bento p-4 space-y-3">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h2 class="text-sm font-bold text-[var(--foreground)]">Tiến độ theo Nhóm Vị trí — 3G / 4G / 5G / 700, Vướng mắc &amp; Đơn vị Chủ trì</h2>
+              <p class="text-xs text-[var(--muted-foreground)]">Hiển thị tỷ lệ phát sóng thực tế và đơn vị chủ trì gỡ từng nút thắt</p>
+            </div>
+            <div class="flex flex-wrap items-center gap-2.5 text-xs text-[var(--muted-foreground)]">
+              <span class="inline-flex items-center gap-1"><span class="dot" style="background:var(--success)"></span>Đang PS</span>
+              <span class="inline-flex items-center gap-1"><span class="dot" style="background:var(--primary)"></span>Đã lắp</span>
+              <span class="inline-flex items-center gap-1"><span class="dot" style="background:var(--warning)"></span>Thi công/Kho</span>
+              <span class="inline-flex items-center gap-1"><span class="dot" style="background:var(--error)"></span>Vướng CSHT</span>
+            </div>
+          </div>
+
+          <div id="group-cards" class="space-y-2"></div>
+        </div>
+
+        <!-- RIGHT: LIVE DATA, USERS & SPEED ONLY -->
+        <div class="xl:col-span-4 bento p-4 flex flex-col justify-between space-y-3">
+          <div class="space-y-3">
+            <div class="flex items-center justify-between gap-2">
+              <div>
+                <h2 class="text-sm font-bold text-[var(--foreground)]">Thực tế Phát sóng — Data, User &amp; Tốc độ</h2>
+                <p id="perf-sub" class="text-xs text-[var(--muted-foreground)]">Cập nhật: 24–25/12/2026 • Cụm A0/A1/A2</p>
+              </div>
+              <span class="pill c-live">12/18 cell</span>
+            </div>
+
+            <div id="perf-hero" class="grid grid-cols-3 gap-2"></div>
+
+            <div class="bento-soft p-3 space-y-2">
+              <div class="flex items-center justify-between gap-2">
+                <span class="text-xs font-semibold text-[var(--foreground)]">5G theo giờ (24–25/12)</span>
+                <div class="flex items-center gap-1 text-xs no-print">
+                  <button onclick="setMetric('gb')" id="m-gb" class="px-2 py-0.5 rounded-md bg-[var(--primary)] text-[var(--primary-foreground)] cursor-pointer">Data</button>
+                  <button onclick="setMetric('ue')" id="m-ue" class="px-2 py-0.5 rounded-md border border-[var(--border)] bg-[var(--card)] text-[var(--foreground)] cursor-pointer">User</button>
+                  <button onclick="setMetric('thp')" id="m-thp" class="px-2 py-0.5 rounded-md border border-[var(--border)] bg-[var(--card)] text-[var(--foreground)] cursor-pointer">Tốc độ</button>
+                </div>
+              </div>
+              <div id="mini-chart" class="w-full"></div>
+            </div>
+
+            <div class="space-y-2">
+              <div class="text-xs font-semibold text-[var(--muted-foreground)]">Chi tiết vị trí đang phát sóng (4G / 5G)</div>
+              <div id="perf-sites" class="space-y-2"></div>
+            </div>
+          </div>
+
+          <div id="perf-footer" class="pt-2 border-t border-[var(--border)] flex items-center justify-between text-xs text-[var(--muted-foreground)]"></div>
+        </div>
+      </div>
+
+      <!-- ROW 3: EXPLICIT 5 UNIT OWNERS -->
+      <div class="bento p-4 space-y-3">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h2 class="text-sm font-bold text-[var(--foreground)]">Phân định rõ Đơn vị Chủ trì Gỡ từng Phần vướng (5 Đầu mối)</h2>
+            <p class="text-xs text-[var(--muted-foreground)]">Bấm vào tên đơn vị để lọc nhanh toàn bộ trạm thuộc trách nhiệm đơn vị đó</p>
+          </div>
+          <span class="pill c-block">Vốn TT1: 66,25 tỷ • 271 License</span>
+        </div>
+        <div id="unit-owners" class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-5 gap-3"></div>
+      </div>
+    </section>
+
+    <!-- ================= TAB 2: 45 SITES WITH UNIT & TECH FILTER ================= -->
+    <section id="tab-sites" class="tab-panel hidden space-y-4">
+      <div class="bento p-4 space-y-3">
+        <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3">
+          <div>
+            <h2 class="text-sm font-bold text-[var(--foreground)]">Chi tiết 45 Vị trí — Công nghệ 3G/4G/5G/700, Vướng mắc &amp; Đơn vị Chủ trì</h2>
+            <p class="text-xs text-[var(--muted-foreground)]">Bật nút <b>Chỉnh sửa</b> trên thanh tiêu đề để đổi trạng thái trực tiếp và lưu lên dữ liệu chung Cloud</p>
+          </div>
+          <div class="flex flex-wrap items-center gap-2 text-xs">
+            <input id="s-q" type="text" placeholder="Tìm mã trạm, tên trạm, vướng..." class="px-3 py-1.5 rounded-lg border border-[var(--border)] bg-[var(--background)] text-[var(--foreground)] min-w-[180px]" />
+            <select id="s-lead" class="px-2.5 py-1.5 rounded-lg border border-[var(--border)] bg-[var(--background)] text-[var(--foreground)]">
+              <option value="all">Mọi đơn vị chủ trì</option>
+              <option value="MBF ĐNa">Chủ trì: MBF Đồng Nai</option>
+              <option value="Đài MN">Chủ trì: Đài VHKT MN</option>
+              <option value="P.TD (TT1)">Chủ trì: P. Truyền dẫn</option>
+              <option value="P.VT (TT1)">Chủ trì: P. Vô tuyến</option>
+              <option value="GĐ2 / ACV">GĐ2 / Chờ ACV-QP</option>
+            </select>
+            <select id="s-tech" class="px-2.5 py-1.5 rounded-lg border border-[var(--border)] bg-[var(--background)] text-[var(--foreground)]">
+              <option value="all">Mọi công nghệ</option>
+              <option value="3g">Có 3G</option>
+              <option value="4g">Có 4G</option>
+              <option value="5g">Có 5G 2600</option>
+              <option value="700">Có 4G/5G 700</option>
+            </select>
+            <select id="s-status" class="px-2.5 py-1.5 rounded-lg border border-[var(--border)] bg-[var(--background)] text-[var(--foreground)]">
+              <option value="all">Mọi trạng thái</option>
+              <option value="live">Đang phát sóng</option>
+              <option value="ready">Đã lắp / Chờ mở</option>
+              <option value="deploy">Đang thi công / Kho</option>
+              <option value="nego">Vướng CSHT VNPT</option>
+              <option value="p2">Kế hoạch GĐ2</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="overflow-x-auto scroll-x border border-[var(--border)] rounded-xl">
+          <table class="w-full text-left border-collapse text-xs">
+            <thead>
+              <tr class="bg-[var(--background)] border-b border-[var(--border)] text-[var(--muted-foreground)]">
+                <th class="py-2.5 px-3">#</th>
+                <th class="py-2.5 px-3">Mã / Tên trạm</th>
+                <th class="py-2.5 px-3">Nhóm / Chủ CSHT</th>
+                <th class="py-2.5 px-3">Công nghệ (Live / QH)</th>
+                <th class="py-2.5 px-3">Trạng thái &amp; Tiến độ</th>
+                <th class="py-2.5 px-3">Đơn vị chủ trì gỡ</th>
+                <th class="py-2.5 px-3">Vướng gì / Cần làm</th>
+              </tr>
+            </thead>
+            <tbody id="sites-tbody" class="divide-y divide-[var(--border)]"></tbody>
+          </table>
+        </div>
+        <div id="sites-count" class="text-xs text-[var(--muted-foreground)]">Hiển thị 45 / 45 vị trí</div>
+      </div>
+    </section>
+
+    <!-- ================= TAB 3: COMPACT MAP ================= -->
+    <section id="tab-map" class="tab-panel hidden space-y-4">
+      <div class="bento p-4 space-y-3">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h2 class="text-sm font-bold text-[var(--foreground)]">Bản đồ 45 Vị trí Sân bay Long Thành</h2>
+            <p class="text-xs text-[var(--muted-foreground)]">Chọn điểm trạm để xem công nghệ 3G/4G/5G/700, vướng mắc &amp; đơn vị chủ trì</p>
+          </div>
+          <div class="flex flex-wrap items-center gap-2 text-xs">
+            <select id="map-ph" class="px-2.5 py-1.5 rounded-lg border border-[var(--border)] bg-[var(--background)] text-[var(--foreground)]">
+              <option value="all">Toàn dự án (45)</option>
+              <option value="1">Giai đoạn 1 (31)</option>
+              <option value="2">Giai đoạn 2 (14)</option>
+            </select>
+            <label class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border border-[var(--border)] bg-[var(--background)] cursor-pointer">
+              <input id="map-zm" type="checkbox" class="accent-[var(--primary)]" />
+              <span>Phóng to Nhà ga T1 &amp; Nhà xe</span>
+            </label>
+          </div>
+        </div>
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-4">
+          <div class="lg:col-span-8 border border-[var(--border)] rounded-xl bg-[var(--background)] overflow-hidden">
+            <div id="map-wrap" class="w-full overflow-x-auto"></div>
+            <div class="px-3 py-2 border-t border-[var(--border)] flex flex-wrap items-center gap-3 text-xs text-[var(--muted-foreground)]">
+              <span class="inline-flex items-center gap-1"><span class="dot" style="background:var(--success)"></span>Đang PS</span>
+              <span class="inline-flex items-center gap-1"><span class="dot" style="background:var(--primary)"></span>Đã lắp 2600</span>
+              <span class="inline-flex items-center gap-1"><span class="dot" style="background:var(--warning)"></span>Thi công/Kho</span>
+              <span class="inline-flex items-center gap-1"><span class="dot" style="background:var(--error)"></span>Vướng CSHT VNPT</span>
+              <span class="inline-flex items-center gap-1"><span class="dot" style="background:var(--muted-foreground)"></span>GĐ2</span>
+            </div>
+          </div>
+          <div id="map-card" class="lg:col-span-4 bento-soft p-4 flex flex-col justify-between space-y-3"></div>
+        </div>
+      </div>
+    </section>
+
+  </div>
+
+  <script>
+    // ==================== SUPABASE CLOUD CONFIG (Publishable Key Only) ====================
+    const SB_URL = 'https://ahkmkgjojlpmnsdlqstw.supabase.co';
+    const SB_KEY = 'sb_publishable_jPl5up8sLlS1ePHgiHBfxg_QyVMestH';
+    const SB_PROFILE = 'main';
+    const STORAGE_KEY = 'sblt_cloud_cache_v3';
+
+    const ST = {
+      live:   { label:'Đang phát sóng',      cls:'c-live',   color:'var(--success)' },
+      ready:  { label:'Đã lắp / Chờ mở',     cls:'c-ready',  color:'var(--primary)' },
+      deploy: { label:'Đang thi công / Kho', cls:'c-deploy', color:'var(--warning)' },
+      nego:   { label:'Vướng CSHT VNPT',     cls:'c-block',  color:'var(--error)' },
+      p2:     { label:'Kế hoạch GĐ2',        cls:'c-off',    color:'var(--muted-foreground)' }
+    };
+
+    const LEAD_CLS = {
+      'MBF ĐNa': 'c-block', 'MobiFone Đồng Nai': 'c-block',
+      'Đài MN': 'c-ready', 'Đài VHKT Miền Nam': 'c-ready',
+      'P.TD (TT1)': 'c-deploy', 'Phòng Truyền dẫn (TT1)': 'c-deploy',
+      'P.VT (TT1)': 'c-purple', 'Phòng Vô tuyến (TT1)': 'c-purple',
+      'TCT / LĐ': 'c-purple', 'TCT & Lãnh đạo TT1': 'c-purple',
+      'GĐ2 / ACV': 'c-off'
+    };
+
+    /*__EMBEDDED_DATA_START__*/
+    const DEFAULT_DATA = {
+      updatedLabel: '25/12/2026',
+      sites: [
+        { id:'26DNI535', name:'DNILTHA0', group:'Cầu ống lồng T1', owner:'MobiFone', phase:1, lat:10.771456, lng:107.035272, s:2, t3:0, t4:1, t5:1, t7:1, ps3:0, ps4:1, ps5:1, ps7:0, status:'live',   lead:'Đài MN',     ps:'Live 4G/5G 2600 (Sec A: 2c 4G + 1c 5G)', blocker:'Đài MN mở khóa Sec B (120°); P.VT cấp Anten 700 & xuất kho Q9.', target:'24/12/2026' },
+        { id:'26DNI536', name:'DNILTHA1', group:'Cầu ống lồng T1', owner:'MobiFone', phase:1, lat:10.772607, lng:107.035250, s:2, t3:0, t4:1, t5:1, t7:1, ps3:0, ps4:1, ps5:1, ps7:0, status:'live',   lead:'Đài MN',     ps:'Live 4G/5G 2600 (Sec A: 2c 4G + 1c 5G)', blocker:'Đài MN mở khóa Sec B (270°); P.VT cấp Anten 700 & xuất kho Q9.', target:'24/12/2026' },
+        { id:'26DNI537', name:'DNILTHA2', group:'Cầu ống lồng T1', owner:'MobiFone', phase:1, lat:10.772606, lng:107.037668, s:2, t3:0, t4:1, t5:1, t7:1, ps3:0, ps4:2, ps5:2, ps7:0, status:'live',   lead:'P.VT (TT1)', ps:'Live đủ 4G/5G 2600 (4c 4G + 2c 5G)',     blocker:'2600 đã xong; P.VT cấp Anten 700 & P.TD lắp bổ sung lớp 700.', target:'24/12/2026' },
+        { id:'26DNI538', name:'DNILTHA3', group:'Cầu ống lồng T1', owner:'MobiFone', phase:1, lat:10.775072, lng:107.038631, s:2, t3:0, t4:1, t5:1, t7:1, ps3:0, ps4:0, ps5:0, ps7:0, status:'ready',  lead:'Đài MN',     ps:'Xong lắp 4G/5G 2600 & CDD 23/12',        blocker:'Đài MN mở sóng 2600 (TCT cấp License 5G); P.TD lắp lớp 700.', target:'Tuần 52/2026' },
+        { id:'26DNI539', name:'DNILTHA4', group:'Cầu ống lồng T1', owner:'MobiFone', phase:1, lat:10.776920, lng:107.037207, s:2, t3:0, t4:1, t5:1, t7:1, ps3:0, ps4:0, ps5:0, ps7:0, status:'ready',  lead:'Đài MN',     ps:'Xong lắp 4G/5G 2600 & CDD 23/12',        blocker:'Đài MN mở sóng 2600 (TCT cấp License 5G); P.TD lắp lớp 700.', target:'Tuần 52/2026' },
+        { id:'26DNI540', name:'DNILTHA5', group:'Cầu ống lồng T1', owner:'MobiFone', phase:1, lat:10.776924, lng:107.038601, s:2, t3:0, t4:1, t5:1, t7:1, ps3:0, ps4:0, ps5:0, ps7:0, status:'ready',  lead:'Đài MN',     ps:'Xong lắp 4G/5G 2600 & CDD 23/12',        blocker:'Đài MN mở sóng 2600 (TCT cấp License 5G); P.TD lắp lớp 700.', target:'Tuần 52/2026' },
+        { id:'26DNI541', name:'DNILTHA6', group:'Cầu ống lồng T1', owner:'MobiFone', phase:1, lat:10.775052, lng:107.040218, s:2, t3:0, t4:1, t5:1, t7:1, ps3:0, ps4:0, ps5:0, ps7:0, status:'ready',  lead:'Đài MN',     ps:'Hub BB — xong lắp 2600 & CDD',           blocker:'Đài MN tích hợp Hub BB mở sóng 2600; P.TD lắp lớp 700.', target:'Tuần 52/2026' },
+        { id:'26DNI542', name:'DNILTHA7', group:'Cầu ống lồng T1', owner:'MobiFone', phase:1, lat:10.776615, lng:107.042394, s:2, t3:0, t4:1, t5:1, t7:1, ps3:0, ps4:0, ps5:0, ps7:0, status:'ready',  lead:'Đài MN',     ps:'Xong lắp 4G/5G 2600 & CDD 23/12',        blocker:'Đài MN mở sóng 2600 (TCT cấp License 5G); P.TD lắp lớp 700.', target:'Tuần 52/2026' },
+        { id:'26DNI543', name:'DNILTHA8', group:'Cầu ống lồng T1', owner:'MobiFone', phase:1, lat:10.778926, lng:107.043214, s:2, t3:0, t4:1, t5:1, t7:1, ps3:0, ps4:0, ps5:0, ps7:0, status:'ready',  lead:'Đài MN',     ps:'Xong lắp 4G/5G 2600 & CDD 23/12',        blocker:'Đài MN mở sóng 2600 (TCT cấp License 5G); P.TD lắp lớp 700.', target:'Tuần 52/2026' },
+        { id:'26DNI544', name:'DNILTHA9', group:'Cầu ống lồng T1', owner:'MobiFone', phase:1, lat:10.777050, lng:107.043722, s:2, t3:0, t4:1, t5:1, t7:1, ps3:0, ps4:0, ps5:0, ps7:0, status:'ready',  lead:'Đài MN',     ps:'Xong lắp 4G/5G 2600 & CDD 23/12',        blocker:'Đài MN mở sóng 2600 (TCT cấp License 5G); P.TD lắp lớp 700.', target:'Tuần 52/2026' },
+        { id:'26DNI532', name:'DNILTH54', group:'Nóc nhà xe CPB', owner:'MobiFone', phase:1, lat:10.770390, lng:107.039880, s:2, t3:1, t4:1, t5:1, t7:1, ps3:0, ps4:0, ps5:0, ps7:0, status:'deploy', lead:'P.TD (TT1)', ps:'Chưa PS — Xong CDD & Spare', blocker:'P.TD hoàn thiện cột Pump 5m & 6 gá treo; Đài MN xuất kho Q9; P.VT cấp 2 Anten.', target:'Tuần 52/2026' },
+        { id:'26DNI533', name:'DNILTH55', group:'Nóc nhà xe CPB', owner:'MobiFone', phase:1, lat:10.772140, lng:107.042510, s:2, t3:1, t4:1, t5:1, t7:1, ps3:0, ps4:0, ps5:0, ps7:0, status:'deploy', lead:'P.TD (TT1)', ps:'Chưa PS — Xong CDD & Spare', blocker:'P.TD hoàn thiện cột Pump 5m & 6 gá treo; Đài MN xuất kho Q9; P.VT cấp 2 Anten.', target:'Tuần 52/2026' },
+        { id:'26DNI534', name:'DNILTH56', group:'Nóc nhà xe CPB', owner:'MobiFone', phase:1, lat:10.772990, lng:107.043500, s:2, t3:1, t4:1, t5:1, t7:1, ps3:0, ps4:0, ps5:0, ps7:0, status:'deploy', lead:'P.TD (TT1)', ps:'Chưa PS — Xong CDD & Spare', blocker:'P.TD hoàn thiện cột Pump 5m & 6 gá treo; Đài MN xuất kho Q9; P.VT cấp 2 Anten.', target:'Tuần 52/2026' },
+        { id:'26DNI550', name:'DNILTH57', group:'Nóc nhà xe CPB', owner:'MobiFone', phase:1, lat:10.771290, lng:107.041296, s:2, t3:1, t4:1, t5:1, t7:1, ps3:0, ps4:0, ps5:0, ps7:0, status:'deploy', lead:'P.TD (TT1)', ps:'Chưa PS — Xong CDD & Spare', blocker:'P.TD hoàn thiện cột Pump 5m & 6 gá treo; Đài MN xuất kho Q9; P.VT cấp 2 Anten.', target:'Tuần 52/2026' },
+        { id:'26DNI501', name:'DNILTH50', group:'Outdoor VNPT GĐ1', owner:'VNPT', phase:1, lat:10.751824, lng:107.016940, s:3, t3:1, t4:1, t5:1, t7:0, ps3:0, ps4:0, ps5:0, ps7:0, status:'nego', lead:'MBF ĐNa', ps:'Chưa PS — Cột VNPT & CDD xong', blocker:'MBF ĐNa chốt bàn giao cột VNPT & điều chuyển 5G nội tỉnh.', target:'Gấp (Đợt 1)' },
+        { id:'26DNI504', name:'DNILTH36', group:'Outdoor VNPT GĐ1', owner:'VNPT', phase:1, lat:10.767360, lng:107.035420, s:3, t3:1, t4:1, t5:1, t7:1, ps3:0, ps4:0, ps5:0, ps7:0, status:'nego', lead:'MBF ĐNa', ps:'Chưa PS — Cột VNPT & CDD xong', blocker:'MBF ĐNa chốt cột VNPT, di dời 3G/4G LTH36 & swap 5G DNIAVI16.', target:'Gấp (Đợt 1)' },
+        { id:'26DNI505', name:'DNILTH37', group:'Outdoor VNPT GĐ1', owner:'VNPT', phase:1, lat:10.775027, lng:107.046082, s:3, t3:1, t4:1, t5:1, t7:1, ps3:0, ps4:0, ps5:0, ps7:0, status:'nego', lead:'MBF ĐNa', ps:'Chưa PS — Cột VNPT & CDD xong', blocker:'MBF ĐNa chốt cột VNPT, di dời 3G/4G LTH37 & ĐC 5G DNITAA08.', target:'Gấp (Đợt 1)' },
+        { id:'26DNI507', name:'DNILTH51', group:'Outdoor VNPT GĐ1', owner:'VNPT', phase:1, lat:10.797732, lng:107.068270, s:3, t3:1, t4:1, t5:1, t7:1, ps3:0, ps4:0, ps5:0, ps7:0, status:'nego', lead:'MBF ĐNa', ps:'Chưa PS — Cột VNPT & CDD xong', blocker:'MBF ĐNa chốt bàn giao cột VNPT & ĐC 5G DNIXTC05.', target:'Gấp (Đợt 1)' },
+        { id:'26DNI508', name:'DNILTH52', group:'Outdoor VNPT GĐ1', owner:'VNPT', phase:1, lat:10.776368, lng:107.016314, s:3, t3:1, t4:1, t5:1, t7:1, ps3:0, ps4:0, ps5:0, ps7:0, status:'nego', lead:'MBF ĐNa', ps:'Chưa PS — Cột VNPT & CDD xong', blocker:'MBF ĐNa chốt bàn giao cột VNPT & ĐC 5G nội tỉnh.', target:'Gấp (Đợt 1)' },
+        { id:'26DNI509', name:'DNILTH38', group:'Outdoor VNPT GĐ1', owner:'VNPT', phase:1, lat:10.768268, lng:107.029486, s:3, t3:1, t4:1, t5:1, t7:0, ps3:0, ps4:0, ps5:0, ps7:0, status:'nego', lead:'MBF ĐNa', ps:'Chưa PS — Cột VNPT & CDD xong', blocker:'MBF ĐNa chốt cột VNPT, di dời 3G/4G LTH38 & swap 5G DNIGKI15.', target:'Gấp (Đợt 1)' },
+        { id:'26DNI510', name:'DNILTH53', group:'Outdoor VNPT GĐ1', owner:'VNPT', phase:1, lat:10.759980, lng:107.025796, s:3, t3:1, t4:1, t5:1, t7:0, ps3:0, ps4:0, ps5:0, ps7:0, status:'nego', lead:'MBF ĐNa', ps:'Chưa PS — Cột VNPT & CDD xong', blocker:'MBF ĐNa chốt bàn giao cột VNPT & ĐC 5G DNIPVI01.', target:'Gấp (Đợt 1)' },
+        { id:'IBC-T1',  name:'DNILTHT1', group:'Indoor IBC T1',   owner:'VNPT',     phase:1, lat:10.773500, lng:107.040350, s:15, t3:1, t4:1, t5:1, t7:0, ps3:0, ps4:0, ps5:0, ps7:0, status:'nego',   lead:'MBF ĐNa',    ps:'Chưa PS — Xong CDD 15 sec',  blocker:'MBF ĐNa chốt HĐ thuê DAS T1 với VNPT & ACV (VB 1684); sau đó P.VT lắp 5G.', target:'Gấp (Đợt 1)' },
+        { id:'IBC-CPB', name:'DNILTHT2', group:'Indoor IBC TTTM', owner:'MobiFone', phase:1, lat:10.771700, lng:107.041700, s:9,  t3:1, t4:1, t5:1, t7:0, ps3:0, ps4:0, ps5:0, ps7:0, status:'deploy', lead:'P.TD (TT1)', ps:'Chưa PS — KH cuối Q1/2027',  blocker:'LĐ TT1 duyệt PA Active RU-L Khối C (09/12); P.TD chủ trì đầu tư & thi công DAS.', target:'Cuối Q1/2027' },
+        { id:'26DNI520', name:'MBF-30M-1', group:'Outdoor MBF 30m', owner:'MobiFone', phase:1, lat:10.750403, lng:107.011718, s:3, t3:1, t4:1, t5:1, t7:0, ps3:0, ps4:0, ps5:0, ps7:0, status:'deploy', lead:'P.TD (TT1)', ps:'Chưa PS — Đang dựng cột 30m', blocker:'P.TD hoàn thiện cột 30m; MBF ĐNa ĐC 5G nội tỉnh; TCT cấp License.', target:'Tuần 52/2026' },
+        { id:'26DNI522', name:'MBF-30M-2', group:'Outdoor MBF 30m', owner:'MobiFone', phase:1, lat:10.797770, lng:107.045150, s:3, t3:1, t4:1, t5:1, t7:1, ps3:0, ps4:0, ps5:0, ps7:0, status:'deploy', lead:'P.TD (TT1)', ps:'Chưa PS — Đang dựng cột 30m', blocker:'P.TD hoàn thiện cột 30m; MBF ĐNa ĐC 5G (+700); TCT cấp License.', target:'Tuần 52/2026' },
+        { id:'26DNI527', name:'MBF-30M-3', group:'Outdoor MBF 30m', owner:'MobiFone', phase:1, lat:10.756101, lng:107.020339, s:3, t3:1, t4:1, t5:1, t7:0, ps3:0, ps4:0, ps5:0, ps7:0, status:'deploy', lead:'P.TD (TT1)', ps:'Chưa PS — Đang dựng cột 30m', blocker:'P.TD hoàn thiện cột 30m; MBF ĐNa ĐC 5G nội tỉnh; TCT cấp License.', target:'Tuần 52/2026' },
+        { id:'26DNI529', name:'MBF-30M-4', group:'Outdoor MBF 30m', owner:'MobiFone', phase:1, lat:10.765831, lng:107.025510, s:3, t3:1, t4:1, t5:1, t7:0, ps3:0, ps4:0, ps5:0, ps7:0, status:'deploy', lead:'P.TD (TT1)', ps:'Chưa PS — Đang dựng cột 30m', blocker:'P.TD hoàn thiện cột 30m; MBF ĐNa ĐC 5G nội tỉnh; TCT cấp License.', target:'Tuần 52/2026' },
+        { id:'26DNI514', name:'VTL-SH-1', group:'Outdoor Viettel GĐ1', owner:'Viettel', phase:1, lat:10.761346, lng:107.011234, s:3, t3:1, t4:1, t5:1, t7:0, ps3:0, ps4:0, ps5:0, ps7:0, status:'deploy', lead:'MBF ĐNa', ps:'Chưa PS — VTL đang dựng cột', blocker:'MBF ĐNa bám sát Viettel bàn giao cột 30m & ĐC 5G nội tỉnh.', target:'Tuần 52/2026' },
+        { id:'26DNI515', name:'VTL-SH-2', group:'Outdoor Viettel GĐ1', owner:'Viettel', phase:1, lat:10.783474, lng:107.046670, s:3, t3:1, t4:1, t5:1, t7:0, ps3:0, ps4:0, ps5:0, ps7:0, status:'deploy', lead:'MBF ĐNa', ps:'Chưa PS — VTL đang dựng cột', blocker:'MBF ĐNa bám sát Viettel bàn giao cột 30m & ĐC 5G nội tỉnh.', target:'Tuần 52/2026' },
+        { id:'26DNI524', name:'VTL-SH-3', group:'Outdoor Viettel GĐ1', owner:'Viettel', phase:1, lat:10.793012, lng:107.068027, s:3, t3:1, t4:1, t5:1, t7:1, ps3:0, ps4:0, ps5:0, ps7:0, status:'deploy', lead:'MBF ĐNa', ps:'Chưa PS — VTL đang dựng cột', blocker:'MBF ĐNa bám sát Viettel bàn giao cột 30m & ĐC 5G (+700).', target:'Tuần 52/2026' },
+        { id:'26DNI525', name:'VTL-SH-4', group:'Outdoor Viettel GĐ1', owner:'Viettel', phase:1, lat:10.763274, lng:107.030527, s:3, t3:1, t4:1, t5:1, t7:0, ps3:0, ps4:0, ps5:0, ps7:0, status:'deploy', lead:'MBF ĐNa', ps:'Chưa PS — VTL đang dựng cột', blocker:'MBF ĐNa bám sát Viettel bàn giao cột 30m & ĐC 5G nội tỉnh.', target:'Tuần 52/2026' },
+        { id:'26DNI500', name:'GĐ2-VNPT-1', group:'Outdoor GĐ2', owner:'VNPT',    phase:2, lat:10.757040, lng:107.014307, s:3, t3:1, t4:1, t5:1, t7:0, ps3:0, ps4:0, ps5:0, ps7:0, status:'p2', lead:'GĐ2 / ACV', ps:'Kế hoạch GĐ2 (2027)', blocker:'Ưu tiên 2 — MBF ĐNa trao đổi cột VNPT GĐ2.', target:'2027' },
+        { id:'26DNI502', name:'GĐ2-VNPT-2', group:'Outdoor GĐ2', owner:'VNPT',    phase:2, lat:10.758524, lng:107.034260, s:3, t3:1, t4:1, t5:1, t7:0, ps3:0, ps4:0, ps5:0, ps7:0, status:'p2', lead:'GĐ2 / ACV', ps:'Kế hoạch GĐ2 (2027)', blocker:'Ưu tiên 2 — MBF ĐNa trao đổi cột VNPT GĐ2.', target:'2027' },
+        { id:'26DNI503', name:'GĐ2-VNPT-3', group:'Outdoor GĐ2', owner:'VNPT',    phase:2, lat:10.768940, lng:107.026005, s:3, t3:1, t4:1, t5:1, t7:0, ps3:0, ps4:0, ps5:0, ps7:0, status:'p2', lead:'GĐ2 / ACV', ps:'Kế hoạch GĐ2 (2027)', blocker:'Ưu tiên 2 — MBF ĐNa trao đổi cột VNPT GĐ2.', target:'2027' },
+        { id:'26DNI506', name:'GĐ2-VNPT-4', group:'Outdoor GĐ2', owner:'VNPT',    phase:2, lat:10.770730, lng:107.043101, s:3, t3:1, t4:1, t5:1, t7:0, ps3:0, ps4:0, ps5:0, ps7:0, status:'p2', lead:'GĐ2 / ACV', ps:'Kế hoạch GĐ2 (UT3)',  blocker:'Ưu tiên 3 — Cột VNPT GĐ2.', target:'2027' },
+        { id:'26DNI513', name:'GĐ2-VTL-1',  group:'Outdoor GĐ2', owner:'Viettel', phase:2, lat:10.790490, lng:107.035645, s:3, t3:1, t4:1, t5:1, t7:0, ps3:0, ps4:0, ps5:0, ps7:0, status:'p2', lead:'GĐ2 / ACV', ps:'Kế hoạch GĐ2',        blocker:'Viettel dời tọa độ — chờ ACV chấp thuận.', target:'2027' },
+        { id:'26DNI517', name:'GĐ2-VTL-2',  group:'Outdoor GĐ2', owner:'Viettel', phase:2, lat:10.783356, lng:107.026033, s:3, t3:1, t4:1, t5:1, t7:0, ps3:0, ps4:0, ps5:0, ps7:0, status:'p2', lead:'GĐ2 / ACV', ps:'Kế hoạch GĐ2',        blocker:'Viettel dời tọa độ — chờ ACV chấp thuận.', target:'2027' },
+        { id:'26DNI518', name:'GĐ2-VTL-3',  group:'Outdoor GĐ2', owner:'Viettel', phase:2, lat:10.804596, lng:107.054988, s:3, t3:1, t4:1, t5:1, t7:0, ps3:0, ps4:0, ps5:0, ps7:0, status:'p2', lead:'GĐ2 / ACV', ps:'Kế hoạch GĐ2',        blocker:'Viettel dời tọa độ — chờ ACV chấp thuận.', target:'2027' },
+        { id:'26DNI519', name:'GĐ2-VTL-4',  group:'Outdoor GĐ2', owner:'Viettel', phase:2, lat:10.765740, lng:107.029300, s:3, t3:1, t4:1, t5:1, t7:0, ps3:0, ps4:0, ps5:0, ps7:0, status:'p2', lead:'GĐ2 / ACV', ps:'Kế hoạch GĐ2',        blocker:'Ưu tiên 2 — Trao đổi cột Viettel GĐ2.', target:'2027' },
+        { id:'26DNI521', name:'GĐ2-VTL-5',  group:'Outdoor GĐ2', owner:'Viettel', phase:2, lat:10.749149, lng:107.020523, s:3, t3:1, t4:1, t5:1, t7:0, ps3:0, ps4:0, ps5:0, ps7:0, status:'p2', lead:'GĐ2 / ACV', ps:'Kế hoạch GĐ2',        blocker:'Ưu tiên 2 — Trao đổi cột Viettel GĐ2.', target:'2027' },
+        { id:'26DNI523', name:'GĐ2-VTL-6',  group:'Outdoor GĐ2', owner:'Viettel', phase:2, lat:10.794287, lng:107.061019, s:3, t3:1, t4:1, t5:1, t7:0, ps3:0, ps4:0, ps5:0, ps7:0, status:'p2', lead:'GĐ2 / ACV', ps:'Kế hoạch GĐ2',        blocker:'Ưu tiên 2 — Trao đổi cột Viettel GĐ2.', target:'2027' },
+        { id:'26DNI526', name:'GĐ2-VTL-7',  group:'Outdoor GĐ2', owner:'Viettel', phase:2, lat:10.759775, lng:107.018344, s:3, t3:1, t4:1, t5:1, t7:0, ps3:0, ps4:0, ps5:0, ps7:0, status:'p2', lead:'GĐ2 / ACV', ps:'Kế hoạch GĐ2',        blocker:'Ưu tiên 2 — Trao đổi cột Viettel GĐ2.', target:'2027' },
+        { id:'26DNI528', name:'GĐ2-VTL-8',  group:'Outdoor GĐ2', owner:'Viettel', phase:2, lat:10.805987, lng:107.077210, s:3, t3:1, t4:1, t5:1, t7:0, ps3:0, ps4:0, ps5:0, ps7:0, status:'p2', lead:'GĐ2 / ACV', ps:'Phase sau',           blocker:'Vướng đất dự trữ quốc phòng.', target:'Phase sau' },
+        { id:'26DNI530', name:'GĐ2-VTL-9',  group:'Outdoor GĐ2', owner:'Viettel', phase:2, lat:10.752255, lng:107.025008, s:3, t3:1, t4:1, t5:1, t7:0, ps3:0, ps4:0, ps5:0, ps7:0, status:'p2', lead:'GĐ2 / ACV', ps:'Phase sau',           blocker:'Vướng đất dự trữ quốc phòng.', target:'Phase sau' },
+        { id:'26DNI531', name:'GĐ2-VTL-10', group:'Outdoor GĐ2', owner:'Viettel', phase:2, lat:10.755696, lng:107.029836, s:3, t3:1, t4:1, t5:1, t7:0, ps3:0, ps4:0, ps5:0, ps7:0, status:'p2', lead:'GĐ2 / ACV', ps:'Phase sau',           blocker:'Vướng đất dự trữ quốc phòng.', target:'Phase sau' }
+      ],
+      perf: [
+        { date:'24-25/12/2026', name:'DNILTHA0', cells:'3/6 cell', d4:165.9, d5:47.5, ue4:71, ue5:20, dl4:30.9, dl5:88.9,  dl5max:93.3,  ul5:3.4 },
+        { date:'24-25/12/2026', name:'DNILTHA1', cells:'3/6 cell', d4:55.2,  d5:55.6, ue4:50, ue5:24, dl4:42.3, dl5:145.6, dl5max:156.4, ul5:14.1 },
+        { date:'24-25/12/2026', name:'DNILTHA2', cells:'6/6 cell', d4:182.6, d5:44.6, ue4:57, ue5:15, dl4:46.1, dl5:174.0, dl5max:233.9, ul5:20.6 }
+      ],
+      units: [
+        { unit:'MobiFone Đồng Nai', scope:'12 hạng mục GĐ1', level:'Khẩn cấp', items:[
+          'Chốt đàm phán thuê DAS Nhà ga T1 (15 sec 3G/4G/5G) với VNPT & ACV (VB 1684).',
+          'Chốt bàn giao 07 cột 30m VNPT (VB nhắc 16/12) & nhận bàn giao 04 cột Viettel.',
+          'Di dời 3 bộ 3G/4G (LTH36/37/38) & điều chuyển 15 bộ 5G 2600 nội tỉnh ĐNa.'
+        ], coord:'P.TD, P.VT' },
+        { unit:'Phòng Truyền dẫn (TT1)', scope:'9 hạng mục GĐ1', level:'Ưu tiên cao', items:[
+          'Hoàn thiện CSHT 04 trạm nóc nhà xe (Pump 5m) & giao nhà thầu làm 24 gá treo.',
+          'Đẩy nhanh thi công 04 cột Monopole 30m MBF (520, 522, 527, 529).',
+          'Lắp đặt lớp 4G/5G 700 tại 10 cầu ống lồng & triển khai DAS TTTM/Nhà xe (Q1/2027).'
+        ], coord:'MBF ĐNa, P.VT' },
+        { unit:'Đài VHKT Miền Nam', scope:'10 cầu + Kho Q9', level:'Khẩn cấp', items:[
+          'Mở khóa 06 cell Sector B đang khóa tại DNILTHA0 (120°) & DNILTHA1 (270°).',
+          'Tích hợp, mở sóng 07 cầu ống lồng A3–A9 đã hoàn thành lắp đặt 4G/5G 2600.',
+          'Thực hiện xuất kho Q9 theo TTr 21/12 (144 Jumper, 44 đầu nguồn RRU, 52 SFP RU).'
+        ], coord:'P.TD, P.VT' },
+        { unit:'Phòng Vô tuyến (TT1)', scope:'Thiết bị 700 & IBC', level:'Ưu tiên cao', items:[
+          'Hoàn tất mua sắm & cấp 28 Anten Compact 700-900 (20 cầu + 8 nóc nhà xe).',
+          'Xuất hàng Spare 28 RU 700 + 5 BB 6631 & mượn đầu nguồn/nhãn ERA.',
+          'Chủ trì lắp đặt & phát sóng lớp 5G IBC Nhà ga T1 ngay khi chốt xong mặt bằng DAS.'
+        ], coord:'Đài MN, MBF ĐNa' },
+        { unit:'TCT & Lãnh đạo TT1', scope:'Phê duyệt nguồn', level:'Phê duyệt', items:[
+          'TCT: Cấp chính thức 271 License Ericsson (77 3G, 97 4G, 97 5G — VB 6397).',
+          'TCT: Phê duyệt điều chuyển 15 bộ thiết bị 5G 2600 từ dự án PTM Đồng Nai.',
+          'LĐ TT1: Duyệt TTr xuất kho 21/12 & PA Passive Nhà xe + Active RU-L Khối C (09/12).'
+        ], coord:'TT1 & MBF ĐNa' }
+      ]
+    };
+    /*__EMBEDDED_DATA_END__*/
+
+    const HOURLY_5G = [
+      {t:"24/12 05h",gb:0.16,ue:6,thp:118.0},{t:"24/12 06h",gb:3.63,ue:27,thp:157.6},{t:"24/12 07h",gb:8.42,ue:52,thp:114.1},
+      {t:"24/12 08h",gb:7.40,ue:53,thp:155.4},{t:"24/12 09h",gb:9.29,ue:54,thp:132.5},{t:"24/12 10h",gb:4.97,ue:56,thp:118.2},
+      {t:"24/12 11h",gb:15.36,ue:62,thp:129.9},{t:"24/12 12h",gb:14.81,ue:54,thp:124.9},{t:"24/12 13h",gb:12.05,ue:50,thp:128.9},
+      {t:"24/12 14h",gb:7.34,ue:51,thp:140.1},{t:"24/12 15h",gb:8.62,ue:52,thp:115.9},{t:"24/12 16h",gb:9.34,ue:51,thp:144.0},
+      {t:"24/12 17h",gb:8.37,ue:47,thp:128.1},{t:"24/12 18h",gb:2.64,ue:23,thp:133.4},{t:"24/12 19h",gb:3.28,ue:20,thp:126.2},
+      {t:"24/12 20h",gb:3.00,ue:19,thp:138.6},{t:"24/12 21h",gb:3.31,ue:17,thp:231.5},{t:"24/12 22h",gb:2.16,ue:11,thp:179.7},
+      {t:"24/12 23h",gb:1.61,ue:11,thp:183.2},{t:"25/12 00h",gb:1.20,ue:10,thp:118.1},{t:"25/12 01h",gb:1.20,ue:7,thp:164.7},
+      {t:"25/12 02h",gb:0.23,ue:4,thp:115.1},{t:"25/12 03h",gb:0.03,ue:7,thp:60.4},{t:"25/12 04h",gb:0.01,ue:6,thp:84.4},
+      {t:"25/12 05h",gb:0.94,ue:19,thp:93.8},{t:"25/12 06h",gb:3.39,ue:28,thp:122.3},{t:"25/12 07h",gb:8.53,ue:36,thp:165.1},
+      {t:"25/12 08h",gb:5.17,ue:35,thp:185.9},{t:"25/12 09h",gb:1.19,ue:30,thp:154.2}
+    ];
+
+    let appData = loadLocalCache();
+    let selId = appData.sites[0]?.id || '26DNI535';
+    let metric = 'gb';
+    let editMode = false;
+
+    function clone(o) { return JSON.parse(JSON.stringify(o)); }
+    function loadLocalCache() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          const p = JSON.parse(raw);
+          if (p && Array.isArray(p.sites) && p.sites.length) return p;
+        }
+      } catch {}
+      return clone(DEFAULT_DATA);
+    }
+
+    function setCloudPill(cls, text, dotCol) {
+      const el = document.getElementById('cloud-pill');
+      el.className = 'pill ' + cls;
+      el.innerHTML = `<span class="dot" style="background:${dotCol}"></span>${text}`;
+    }
+
+    function showBanner(msg, isErr) {
+      const el = document.getElementById('sync-banner');
+      const m = document.getElementById('sync-msg');
+      el.classList.remove('hidden');
+      m.textContent = msg;
+      m.style.color = isErr ? 'var(--error)' : 'var(--success)';
+    }
+
+    // ==================== SUPABASE CLOUD SYNC ====================
+    async function pullFromCloud(notify) {
+      try {
+        const res = await fetch(`${SB_URL}/rest/v1/sblt_dashboard_state?profile_key=eq.${SB_PROFILE}&select=state_json,updated_by,updated_at`, {
+          headers: { apikey: SB_KEY, Authorization: `Bearer ${SB_KEY}` }
+        });
+        if (!res.ok) throw new Error('HTTP ' + res.status);
+        const rows = await res.json();
+        if (rows && rows.length && rows[0].state_json && Array.isArray(rows[0].state_json.sites)) {
+          appData = rows[0].state_json;
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(appData));
+          const dt = new Date(rows[0].updated_at);
+          const lbl = `${String(dt.getDate()).padStart(2,'0')}/${String(dt.getMonth()+1).padStart(2,'0')} ${String(dt.getHours()).padStart(2,'0')}:${String(dt.getMinutes()).padStart(2,'0')}`;
+          setCloudPill('c-live', `Cloud • ${lbl}`, 'var(--success)');
+          renderAll();
+          if (notify) showBanner(`Đã tải dữ liệu chung mới nhất từ Supabase (${lbl}).`, false);
+        }
+      } catch {
+        setCloudPill('c-deploy', `Cục bộ • ${appData.updatedLabel}`, 'var(--warning)');
+        if (notify) showBanner('Không kết nối được Cloud (đang dùng bản cục bộ). Mở link Web công khai để đồng bộ trực tuyến.', true);
+      }
+    }
+
+    async function pushToCloud(action, summary) {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(appData));
+      setCloudPill('c-ready', 'Đang lưu Cloud...', 'var(--primary)');
+      try {
+        const res = await fetch(`${SB_URL}/rest/v1/sblt_dashboard_state?on_conflict=profile_key`, {
+          method: 'POST',
+          headers: {
+            apikey: SB_KEY,
+            Authorization: `Bearer ${SB_KEY}`,
+            'Content-Type': 'application/json',
+            Prefer: 'resolution=merge-duplicates,return=minimal'
+          },
+          body: JSON.stringify({
+            profile_key: SB_PROFILE,
+            state_json: appData,
+            updated_by: appData.updatedBy || 'TT1-PVT',
+            updated_ms: Date.now()
+          })
+        });
+        if (!res.ok) throw new Error('HTTP ' + res.status);
+
+        fetch(`${SB_URL}/rest/v1/sblt_sync_log`, {
+          method: 'POST',
+          headers: { apikey: SB_KEY, Authorization: `Bearer ${SB_KEY}`, 'Content-Type': 'application/json', Prefer: 'return=minimal' },
+          body: JSON.stringify({ profile_key: SB_PROFILE, action, summary, updated_by: appData.updatedBy || 'TT1-PVT' })
+        }).catch(() => {});
+
+        const now = new Date();
+        const lbl = `${String(now.getDate()).padStart(2,'0')}/${String(now.getMonth()+1).padStart(2,'0')} ${String(now.getHours()).padStart(2,'0')}:${String(now.getMinutes()).padStart(2,'0')}`;
+        setCloudPill('c-live', `Cloud • ${lbl}`, 'var(--success)');
+        showBanner(`Đã đẩy lên dữ liệu chung Supabase (${lbl}): ${summary}`, false);
+      } catch {
+        setCloudPill('c-deploy', 'Lưu cục bộ (Offline)', 'var(--warning)');
+        showBanner('Đã cập nhật trên máy này, chưa đẩy được lên Cloud (kiểm tra mạng hoặc mở bản Web).', true);
+      }
+    }
+
+    function toggleEditMode() {
+      editMode = !editMode;
+      const btn = document.getElementById('edit-toggle-btn');
+      if (editMode) {
+        btn.textContent = 'Đang chỉnh sửa';
+        btn.className = 'px-2.5 py-1.5 text-xs font-semibold rounded-lg c-deploy cursor-pointer';
+      } else {
+        btn.textContent = 'Chỉ xem';
+        btn.className = 'px-2.5 py-1.5 text-xs font-medium rounded-lg border border-[var(--border)] bg-[var(--background)] hover:border-[var(--warning)] cursor-pointer';
+      }
+      renderSites();
+      renderMap();
+    }
+
+    function saveStatus(id, val) {
+      const s = appData.sites.find(x => x.id === id);
+      if (!s) return;
+      s.status = val;
+      if (val === 'live') {
+        if (s.t3 && s.ps3 === 0) s.ps3 = s.s;
+        if (s.t4 && s.ps4 === 0) s.ps4 = s.s;
+        if (s.t5 && s.ps5 === 0) s.ps5 = s.s;
+      } else if (val !== 'live') {
+        s.ps3 = 0; s.ps4 = 0; s.ps5 = 0; s.ps7 = 0;
+      }
+      renderAll();
+      pushToCloud('site_status', `Cập nhật ${s.id} (${s.name}) → ${(ST[val]||ST.deploy).label}`);
+    }
+
+    // ==================== NATIVE OFFLINE XLSX (ZIP + XML) READER ====================
+    async function inflateRaw(bytes) {
+      const ds = new DecompressionStream('deflate-raw');
+      const w = ds.writable.getWriter();
+      w.write(bytes);
+      w.close();
+      return new Uint8Array(await new Response(ds.readable).arrayBuffer());
+    }
+
+    async function unzipXlsx(arrayBuffer) {
+      const u8 = new Uint8Array(arrayBuffer);
+      const dv = new DataView(arrayBuffer);
+      let eocd = -1;
+      for (let i = u8.length - 22; i >= Math.max(0, u8.length - 65557); i--) {
+        if (dv.getUint32(i, true) === 0x06054b50) { eocd = i; break; }
+      }
+      if (eocd < 0) throw new Error('File không phải định dạng .xlsx hợp lệ.');
+      const cdCount = dv.getUint16(eocd + 10, true);
+      let ptr = dv.getUint32(eocd + 16, true);
+      const dec = new TextDecoder('utf-8');
+      const files = {};
+      for (let i = 0; i < cdCount; i++) {
+        if (dv.getUint32(ptr, true) !== 0x02014b50) break;
+        const method = dv.getUint16(ptr + 10, true);
+        const compSize = dv.getUint32(ptr + 20, true);
+        const nameLen = dv.getUint16(ptr + 28, true);
+        const extraLen = dv.getUint16(ptr + 30, true);
+        const cmtLen = dv.getUint16(ptr + 32, true);
+        const localOff = dv.getUint32(ptr + 42, true);
+        const name = dec.decode(u8.subarray(ptr + 46, ptr + 46 + nameLen));
+        ptr += 46 + nameLen + extraLen + cmtLen;
+        if (!name.endsWith('.xml') && !name.endsWith('.rels')) continue;
+        const lNameLen = dv.getUint16(localOff + 26, true);
+        const lExtraLen = dv.getUint16(localOff + 28, true);
+        const dataStart = localOff + 30 + lNameLen + lExtraLen;
+        const slice = u8.subarray(dataStart, dataStart + compSize);
+        const rawBytes = method === 0 ? slice : (method === 8 ? await inflateRaw(slice) : null);
+        if (rawBytes) files[name] = dec.decode(rawBytes);
+      }
+      return files;
+    }
+
+    function colToIndex(ref) {
+      const m = /^([A-Z]+)/.exec(ref || '');
+      if (!m) return 0;
+      let idx = 0;
+      for (const ch of m[1]) idx = idx * 26 + (ch.charCodeAt(0) - 64);
+      return idx - 1;
+    }
+
+    function parseSheetRows(xmlStr, sharedStrings) {
+      const doc = new DOMParser().parseFromString(xmlStr, 'application/xml');
+      const out = [];
+      for (const rEl of Array.from(doc.getElementsByTagName('row'))) {
+        const cells = [];
+        for (const cEl of Array.from(rEl.getElementsByTagName('c'))) {
+          const ci = colToIndex(cEl.getAttribute('r'));
+          const t = cEl.getAttribute('t');
+          let val = '';
+          if (t === 's') {
+            const vEl = cEl.getElementsByTagName('v')[0];
+            val = vEl ? (sharedStrings[parseInt(vEl.textContent, 10)] || '') : '';
+          } else if (t === 'inlineStr') {
+            val = Array.from(cEl.getElementsByTagName('t')).map(x => x.textContent).join('');
+          } else {
+            const vEl = cEl.getElementsByTagName('v')[0];
+            val = vEl ? vEl.textContent : '';
+          }
+          cells[ci] = String(val).trim();
+        }
+        out.push(cells);
+      }
+      return out;
+    }
+
+    function mapStatusCode(txt) {
+      const s = String(txt || '').toLowerCase();
+      if (s.includes('phát sóng') || s === 'live') return 'live';
+      if (s.includes('đã lắp') || s.includes('chờ mở') || s === 'ready') return 'ready';
+      if (s.includes('vướng') || s.includes('đàm phán') || s === 'nego') return 'nego';
+      if (s.includes('gđ2') || s.includes('gd2') || s === 'p2') return 'p2';
+      return 'deploy';
+    }
+    function parseYN(v) { return ['có','co','1','yes','x','true'].includes(String(v||'').trim().toLowerCase()) ? 1 : 0; }
+    function toNum(v, fb=0) { const n = parseFloat(String(v||'').replace(',','.')); return Number.isFinite(n) ? n : fb; }
+
+    async function importExcelFile(file) {
+      try {
+        const files = await unzipXlsx(await file.arrayBuffer());
+        const parser = new DOMParser();
+        const sharedStrings = [];
+        if (files['xl/sharedStrings.xml']) {
+          const sdoc = parser.parseFromString(files['xl/sharedStrings.xml'], 'application/xml');
+          for (const si of Array.from(sdoc.getElementsByTagName('si'))) {
+            sharedStrings.push(Array.from(si.getElementsByTagName('t')).map(t => t.textContent).join(''));
+          }
+        }
+        const wbDoc = parser.parseFromString(files['xl/workbook.xml'], 'application/xml');
+        const relDoc = parser.parseFromString(files['xl/_rels/workbook.xml.rels'], 'application/xml');
+        const relMap = {};
+        for (const rel of Array.from(relDoc.getElementsByTagName('Relationship'))) {
+          relMap[rel.getAttribute('Id')] = rel.getAttribute('Target').replace(/^\/?/, '');
+        }
+        const sheetXmlByName = {};
+        for (const sh of Array.from(wbDoc.getElementsByTagName('sheet'))) {
+          const name = sh.getAttribute('name');
+          const rId = sh.getAttribute('r:id') || sh.getAttributeNS('http://schemas.openxmlformats.org/officeDocument/2006/relationships', 'id');
+          let tgt = relMap[rId] || '';
+          if (tgt && !tgt.startsWith('xl/')) tgt = 'xl/' + tgt;
+          if (files[tgt]) sheetXmlByName[name] = files[tgt];
+        }
+        const getObjs = (sn) => {
+          if (!sheetXmlByName[sn]) return null;
+          const rows = parseSheetRows(sheetXmlByName[sn], sharedStrings);
+          const hIdx = rows.findIndex(r => r.some(c => ['Ma_PTM','Sitename','Don_Vi_Chu_Tri'].includes(c)));
+          if (hIdx < 0) return [];
+          const hdrs = rows[hIdx], out = [];
+          for (let i = hIdx + 1; i < rows.length; i++) {
+            const c = rows[i];
+            if (!c.some(x => x && x.length)) continue;
+            const o = {};
+            hdrs.forEach((h, idx) => { if (h) o[h] = c[idx] ?? ''; });
+            out.push(o);
+          }
+          return out;
+        };
+
+        const rawSites = getObjs('Tien_Do_45_Vi_Tri');
+        if (!rawSites || !rawSites.length) throw new Error('Không tìm thấy sheet "Tien_Do_45_Vi_Tri".');
+        const newSites = rawSites.filter(r => r.Ma_PTM || r.Sitename).map(r => ({
+          id: r.Ma_PTM || r.Sitename, name: r.Sitename || r.Ma_PTM,
+          group: r.Nhom_Hang_Muc || 'Khác', owner: r.Chu_CSHT || 'MobiFone',
+          phase: String(r.Giai_Doan || '').includes('2') ? 2 : 1,
+          s: Math.max(1, parseInt(r.So_Sector || '2', 10) || 2),
+          lat: toNum(r.Lat, 10.7735), lng: toNum(r.Long, 107.0403),
+          t3: parseYN(r.Co_3G), t4: parseYN(r.Co_4G), t5: parseYN(r.Co_5G_2600), t7: parseYN(r.Co_700),
+          ps3: toNum(r.Da_PS_3G, 0), ps4: toNum(r.Da_PS_4G, 0), ps5: toNum(r.Da_PS_5G, 0), ps7: toNum(r.Da_PS_700, 0),
+          status: mapStatusCode(r.Trang_Thai), lead: r.Don_Vi_Chu_Tri || 'MBF ĐNa',
+          ps: r.Da_PS_Den_Dau || r.Trang_Thai || '', blocker: r.Vuong_Mac_Can_Lam || '', target: r.Moc_KH || ''
+        }));
+
+        const rawPerf = getObjs('Luu_Luong_Toc_Do');
+        const newPerf = (rawPerf && rawPerf.length) ? rawPerf.filter(r => r.Sitename).map(r => ({
+          date: r.Ngay_BC || '', name: r.Sitename, cells: r.Cell_Active || '',
+          d4: toNum(r.Data_4G_GB, 0), d5: toNum(r.Data_5G_GB, 0),
+          ue4: toNum(r.UE_Max_4G, 0), ue5: toNum(r.UE_Max_5G, 0),
+          dl4: toNum(r.DL_4G_CA_Mbps, 0), dl5: toNum(r.DL_5G_Mbps, 0),
+          dl5max: toNum(r.DL_5G_Max_Mbps, 0), ul5: toNum(r.UL_5G_Mbps, 0)
+        })) : appData.perf;
+
+        const rawUnits = getObjs('Vuong_Mac_Don_Vi');
+        const newUnits = (rawUnits && rawUnits.length) ? rawUnits.filter(r => r.Don_Vi_Chu_Tri).map(r => ({
+          unit: r.Don_Vi_Chu_Tri, scope: r.Pham_Vi || '', level: r.Muc_Do || '',
+          items: [r.Noi_Dung_Vuong_Can_Lam_1, r.Noi_Dung_Vuong_Can_Lam_2, r.Noi_Dung_Vuong_Can_Lam_3].filter(Boolean),
+          coord: r.Don_Vi_Phoi_Hop || ''
+        })) : appData.units;
+
+        const now = new Date();
+        appData = {
+          updatedLabel: `${String(now.getDate()).padStart(2,'0')}/${String(now.getMonth()+1).padStart(2,'0')} ${String(now.getHours()).padStart(2,'0')}:${String(now.getMinutes()).padStart(2,'0')}`,
+          updatedBy: 'Excel Upload',
+          sites: newSites, perf: newPerf, units: newUnits
+        };
+        renderAll();
+        await pushToCloud('excel_import', `Nhập Excel "${file.name}" (${newSites.length} vị trí, ${newPerf.length} trạm Data)`);
+      } catch (err) {
+        showBanner('Lỗi đọc file Excel: ' + err.message, true);
+      }
+    }
+
+    document.getElementById('xlsx-input').addEventListener('change', e => {
+      const f = e.target.files?.[0];
+      if (f) importExcelFile(f);
+      e.target.value = '';
+    });
+
+    const overlay = document.getElementById('drop-overlay');
+    let dragN = 0;
+    window.addEventListener('dragenter', e => { e.preventDefault(); dragN++; overlay.classList.add('show'); });
+    window.addEventListener('dragover', e => e.preventDefault());
+    window.addEventListener('dragleave', () => { dragN--; if (dragN <= 0) { dragN = 0; overlay.classList.remove('show'); } });
+    window.addEventListener('drop', e => {
+      e.preventDefault(); dragN = 0; overlay.classList.remove('show');
+      const f = e.dataTransfer?.files?.[0];
+      if (f && f.name.toLowerCase().endsWith('.xlsx')) importExcelFile(f);
+      else if (f) showBanner('Vui lòng thả file định dạng .xlsx.', true);
+    });
+
+    // ==================== TABS & NAVIGATION ====================
+    function openTab(t) {
+      document.querySelectorAll('.seg-btn').forEach(b => b.classList.toggle('active', b.dataset.tab === t));
+      document.querySelectorAll('.tab-panel').forEach(p => p.classList.toggle('hidden', p.id !== 'tab-' + t));
+    }
+    document.querySelectorAll('.seg-btn').forEach(b => b.addEventListener('click', () => openTab(b.dataset.tab)));
+
+    function filterByUnit(unitFull) {
+      const m = { 'MobiFone Đồng Nai':'MBF ĐNa', 'Phòng Truyền dẫn (TT1)':'P.TD (TT1)', 'Đài VHKT Miền Nam':'Đài MN', 'Phòng Vô tuyến (TT1)':'P.VT (TT1)' };
+      document.getElementById('s-lead').value = m[unitFull] || 'all';
+      renderSites();
+      openTab('sites');
+    }
+
+    // ==================== RENDERING ====================
+    function ringSvg(pct, color, label) {
+      const r = 24, c = 2 * Math.PI * r;
+      const off = c - (Math.min(100, Math.max(0, pct)) / 100) * c;
+      return `
+        <svg width="60" height="60" viewBox="0 0 60 60" class="shrink-0">
+          <circle cx="30" cy="30" r="${r}" fill="none" stroke="var(--border)" stroke-width="6" opacity="0.55"/>
+          <circle cx="30" cy="30" r="${r}" fill="none" stroke="${color}" stroke-width="6" stroke-linecap="round"
+                  stroke-dasharray="${c}" stroke-dashoffset="${off}" transform="rotate(-90 30 30)"/>
+          <text x="30" y="34" text-anchor="middle" fill="var(--foreground)" font-size="13" font-weight="700" font-family="ui-monospace,monospace">${label}</text>
+        </svg>
+      `;
+    }
+    function leadClass(n) { return LEAD_CLS[n] || 'c-ready'; }
+
+    function renderOverview() {
+      const sites = appData.sites;
+      const p1 = sites.filter(s => s.phase === 1);
+      const liveP1 = p1.filter(s => s.status === 'live').length;
+      const readyP1 = p1.filter(s => s.status === 'ready').length;
+      const pctLiveP1 = p1.length ? Math.round((liveP1 / p1.length) * 100) : 0;
+
+      const sum = (arr, fn) => arr.reduce((a, x) => a + fn(x), 0);
+      const c3Tot = sum(p1, s => s.t3 ? s.s : 0), c3Live = sum(p1, s => s.t3 ? s.ps3 : 0);
+      const c4Tot = sum(p1, s => s.t4 ? s.s : 0), c4Live = sum(p1, s => s.t4 ? s.ps4 : 0);
+      const c5Tot = sum(p1, s => s.t5 ? s.s : 0), c5Live = sum(p1, s => s.t5 ? s.ps5 : 0);
+      const c7Tot = sum(p1, s => s.t7 ? s.s : 0), c7Live = sum(p1, s => s.t7 ? s.ps7 : 0);
+      const pct = (a, b) => b ? Math.round((a / b) * 100) : 0;
+
+      // 100% REAL ON-AIR PERCENTAGES (No weighted inflation!)
+      const cards = [
+        { title:'Phát sóng thực GĐ1', big:`${liveP1}/${p1.length}`, sub:`vị trí Live (+${readyP1} đã lắp)`, pct:pctLiveP1, lbl:`${pctLiveP1}%`, col:'var(--success)' },
+        { title:'Lớp 3G (GĐ1)',       big:`${c3Live}/${c3Tot}`,     sub:'sector Live • Chờ CSHT/cột',    pct:pct(c3Live,c3Tot), lbl:`${pct(c3Live,c3Tot)}%`, col:'var(--muted-foreground)' },
+        { title:'Lớp 4G (GĐ1)',       big:`${c4Live}/${c4Tot}`,     sub:'sector Live (8/12 cell 2CC)',   pct:pct(c4Live,c4Tot), lbl:`${pct(c4Live,c4Tot)}%`, col:'var(--primary)' },
+        { title:'Lớp 5G 2600',        big:`${c5Live}/${c5Tot}`,     sub:'cell Live (+14 cell đã lắp)',   pct:pct(c5Live,c5Tot), lbl:`${pct(c5Live,c5Tot)}%`, col:'var(--success)' },
+        { title:'Lớp 4G/5G 700',      big:`${c7Live}/${c7Tot}`,     sub:'sector Live • Chờ Anten/Kho',   pct:pct(c7Live,c7Tot), lbl:`${pct(c7Live,c7Tot)}%`, col:'var(--warning)' }
+      ];
+
+      document.getElementById('tech-gauges').innerHTML = cards.map(c => `
+        <div class="bento p-3.5 flex items-center gap-3">
+          ${ringSvg(c.pct > 0 ? Math.max(3, c.pct) : 0, c.col, c.lbl)}
+          <div class="min-w-0">
+            <div class="text-xs text-[var(--muted-foreground)] font-medium">${c.title}</div>
+            <div class="text-lg font-bold font-mono text-[var(--foreground)] leading-tight mt-0.5">${c.big}</div>
+            <div class="text-xs text-[var(--muted-foreground)] truncate mt-0.5">${c.sub}</div>
+          </div>
+        </div>
+      `).join('');
+
+      const groupOrder = [], groupMap = {};
+      for (const s of sites) {
+        if (!groupMap[s.group]) { groupMap[s.group] = []; groupOrder.push(s.group); }
+        groupMap[s.group].push(s);
+      }
+
+      const techChip = (name, planned, liveCnt, groupStatus) => {
+        if (!planned) return `<span class="tech-pill c-off">${name} —</span>`;
+        if (liveCnt > 0) return `<span class="tech-pill c-live">${name} ${liveCnt}/${planned}</span>`;
+        const cls = groupStatus === 'nego' ? 'c-block' : (groupStatus === 'ready' ? 'c-ready' : (groupStatus === 'p2' ? 'c-off' : 'c-deploy'));
+        return `<span class="tech-pill ${cls}">${name}</span>`;
+      };
+
+      document.getElementById('group-cards').innerHTML = groupOrder.map(gName => {
+        const list = groupMap[gName];
+        const tot = list.length, totSec = sum(list, x => x.s);
+        const lv = list.filter(x => x.status === 'live').length;
+        const rd = list.filter(x => x.status === 'ready').length;
+        const dp = list.filter(x => x.status === 'deploy').length;
+        const ng = list.filter(x => x.status === 'nego').length;
+        const domStatus = ng ? 'nego' : (lv ? 'live' : (rd ? 'ready' : (dp ? 'deploy' : 'p2')));
+        const p3 = sum(list, x => x.t3 ? x.s : 0), l3 = sum(list, x => x.ps3);
+        const p4 = sum(list, x => x.t4 ? x.s : 0), l4 = sum(list, x => x.ps4);
+        const p5 = sum(list, x => x.t5 ? x.s : 0), l5 = sum(list, x => x.ps5);
+        const p7 = sum(list, x => x.t7 ? x.s : 0), l7 = sum(list, x => x.ps7);
+
+        const lc = {};
+        list.forEach(x => lc[x.lead] = (lc[x.lead] || 0) + 1);
+        const topLead = Object.entries(lc).sort((a,b) => b[1]-a[1])[0]?.[0] || 'MBF ĐNa';
+        const sampleBlocker = list.find(x => x.status === 'nego')?.blocker || list.find(x => x.status === 'ready')?.blocker || list[0]?.blocker || '';
+
+        let statusText = `${lv}/${tot} Live`;
+        if (rd) statusText += ` • ${rd} lắp`;
+        else if (ng) statusText = `0/${tot} Vướng`;
+        else if (domStatus === 'p2') statusText = `0/${tot} GĐ2`;
+
+        const seg = (cnt, col) => cnt ? `<div style="width:${(cnt/tot)*100}%;background:${col}"></div>` : '';
+        return `
+          <div class="bento-soft p-2.5 grid grid-cols-1 md:grid-cols-12 gap-2 items-center">
+            <div class="md:col-span-3 min-w-0">
+              <div class="text-xs font-bold text-[var(--foreground)]">${gName}</div>
+              <div class="text-xs text-[var(--muted-foreground)]">${tot} vị trí • ${totSec} sector</div>
+            </div>
+            <div class="md:col-span-3 flex flex-wrap items-center gap-1">
+              ${techChip('3G', p3, l3, domStatus)}
+              ${techChip('4G', p4, l4, domStatus)}
+              ${techChip('5G', p5, l5, domStatus)}
+              ${techChip('700', p7, l7, p7 && domStatus==='live' ? 'deploy' : domStatus)}
+            </div>
+            <div class="md:col-span-2 space-y-1">
+              <div class="text-xs font-mono font-semibold text-[var(--foreground)]">${statusText}</div>
+              <div class="bar-bg flex">
+                ${seg(lv,'var(--success)')}${seg(rd,'var(--primary)')}${seg(dp,'var(--warning)')}${seg(ng,'var(--error)')}
+              </div>
+            </div>
+            <div class="md:col-span-4 space-y-1">
+              <span class="lead-tag ${leadClass(topLead)}">Chủ trì: ${topLead}</span>
+              <div class="text-xs text-[var(--muted-foreground)] leading-snug">${sampleBlocker}</div>
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      const perf = appData.perf;
+      const tot4 = sum(perf, x => x.d4), tot5 = sum(perf, x => x.d5), totAll = tot4 + tot5;
+      const pct5 = totAll ? Math.round((tot5 / totAll) * 1000) / 10 : 0;
+      const maxUE4 = Math.max(0, ...perf.map(x => x.ue4));
+      const maxUE5 = Math.max(0, ...perf.map(x => x.ue5));
+      const maxDL5 = Math.max(0, ...perf.map(x => x.dl5max));
+      const avgDL5 = perf.length ? (sum(perf, x => x.dl5) / perf.length).toFixed(0) : 0;
+      const avgDL4 = perf.length ? (sum(perf, x => x.dl4) / perf.length).toFixed(1) : 0;
+      const avgUL5 = perf.length ? (sum(perf, x => x.ul5) / perf.length).toFixed(1) : 0;
+
+      document.getElementById('perf-sub').textContent = `Cập nhật: ${perf[0]?.date || '24–25/12/2026'} • ${perf.length} vị trí đang chạy`;
+      document.getElementById('perf-hero').innerHTML = `
+        <div class="bento-soft p-2.5">
+          <div class="text-xs text-[var(--muted-foreground)]">Lưu lượng</div>
+          <div class="text-lg font-bold font-mono text-[var(--primary)] mt-0.5">${totAll.toFixed(1).replace('.',',')}</div>
+          <div class="text-xs text-[var(--muted-foreground)]">GB (5G ${pct5}%)</div>
+        </div>
+        <div class="bento-soft p-2.5">
+          <div class="text-xs text-[var(--muted-foreground)]">User đỉnh</div>
+          <div class="text-lg font-bold font-mono" style="color:var(--warning)">${maxUE4} <span class="text-xs font-normal text-[var(--muted-foreground)]">/ ${maxUE5}</span></div>
+          <div class="text-xs text-[var(--muted-foreground)]">4G / 5G UE</div>
+        </div>
+        <div class="bento-soft p-2.5">
+          <div class="text-xs text-[var(--muted-foreground)]">Tốc độ 5G</div>
+          <div class="text-lg font-bold font-mono" style="color:var(--success)">${maxDL5.toFixed(1).replace('.',',')}</div>
+          <div class="text-xs text-[var(--muted-foreground)]">Mbps (TB ${avgDL5})</div>
+        </div>
+      `;
+
+      document.getElementById('perf-sites').innerHTML = perf.map(p => {
+        const sTot = p.d4 + p.d5;
+        const p4w = sTot ? (p.d4 / sTot) * 100 : 50;
+        const p5w = sTot ? (p.d5 / sTot) * 100 : 50;
+        return `
+          <div class="bento-soft p-2.5 space-y-1.5 text-xs">
+            <div class="flex items-center justify-between gap-2">
+              <div><b>${p.name}</b> <span class="text-[var(--muted-foreground)]">(${p.cells})</span></div>
+              <div class="font-mono"><b>${sTot.toFixed(1)} GB</b> • ${p.ue4} UE • 5G <b style="color:var(--success)">${p.dl5}</b> / 4G ${p.dl4}</div>
+            </div>
+            <div class="bar-bg flex"><div style="width:${p4w}%;background:var(--primary)"></div><div style="width:${p5w}%;background:var(--success)"></div></div>
+          </div>
+        `;
+      }).join('');
+
+      document.getElementById('perf-footer').innerHTML = `<span>4G CA TB: <b>${avgDL4} Mbps</b></span><span>UL 5G TB: <b>${avgUL5} Mbps</b></span>`;
+
+      document.getElementById('unit-owners').innerHTML = appData.units.map(u => `
+        <div class="bento-soft p-3.5 flex flex-col justify-between space-y-2.5">
+          <div class="space-y-2">
+            <div class="flex items-center justify-between gap-1.5">
+              <button onclick="filterByUnit('${u.unit.replace(/'/g, "\\'")}')" class="lead-tag ${leadClass(u.unit)} cursor-pointer" title="Bấm để lọc các trạm thuộc đơn vị này">${u.unit}</button>
+              <span class="text-xs font-mono text-[var(--muted-foreground)]">${u.scope}</span>
+            </div>
+            <ul class="space-y-1.5 text-xs text-[var(--muted-foreground)] leading-snug list-none p-0 m-0">
+              ${u.items.map(it => `<li class="flex gap-1.5"><span style="color:var(--primary)">•</span><span>${it}</span></li>`).join('')}
+            </ul>
+          </div>
+          <div class="pt-2 border-t border-[var(--border)] text-xs text-[var(--muted-foreground)] font-mono">Phối hợp: ${u.coord}</div>
+        </div>
+      `).join('');
+    }
+
+    function setMetric(m) {
+      metric = m;
+      ['gb','ue','thp'].forEach(k => {
+        document.getElementById('m-' + k).className = (k === m)
+          ? 'px-2 py-0.5 rounded-md bg-[var(--primary)] text-[var(--primary-foreground)] cursor-pointer'
+          : 'px-2 py-0.5 rounded-md border border-[var(--border)] bg-[var(--card)] text-[var(--foreground)] cursor-pointer';
+      });
+      renderMiniChart();
+    }
+
+    function renderMiniChart() {
+      const W = 400, H = 122, PL = 34, PR = 8, PT = 16, PB = 22;
+      const cw = W - PL - PR, ch = H - PT - PB;
+      const vals = HOURLY_5G.map(d => d[metric]);
+      const peak = Math.max(...vals), maxV = peak * 1.18;
+      const col = metric === 'gb' ? 'var(--primary)' : (metric === 'ue' ? 'var(--warning)' : 'var(--success)');
+      const unit = metric === 'gb' ? 'GB' : (metric === 'ue' ? 'UE' : 'Mbps');
+      const step = cw / HOURLY_5G.length, bw = step * 0.66;
+      const bars = HOURLY_5G.map((d, i) => {
+        const x = PL + i * step + (step - bw) / 2;
+        const bh = (d[metric] / maxV) * ch, y = PT + ch - bh, isP = d[metric] === peak;
+        return `<g><rect x="${x}" y="${y}" width="${bw}" height="${Math.max(1.5, bh)}" rx="2" fill="${col}" opacity="${isP?'1':'0.72'}"><title>${d.t}: ${d.gb} GB • ${d.ue} UE • ${d.thp} Mbps</title></rect>${isP?`<text x="${x+bw/2}" y="${y-4}" text-anchor="middle" fill="${col}" font-size="12" font-weight="700">${d[metric]} ${unit}</text>`:''}</g>`;
+      }).join('');
+      const divX = PL + 19 * step;
+      document.getElementById('mini-chart').innerHTML = `
+        <svg viewBox="0 0 ${W} ${H}" class="w-full h-auto block">
+          <line x1="${PL}" y1="${PT+ch}" x2="${W-PR}" y2="${PT+ch}" stroke="var(--border)"/>
+          <line x1="${divX}" y1="${PT}" x2="${divX}" y2="${PT+ch}" stroke="var(--muted-foreground)" stroke-dasharray="3 3" opacity="0.5"/>
+          <text x="${PL-4}" y="${PT+6}" text-anchor="end" fill="var(--muted-foreground)" font-size="12">${peak.toFixed(0)}</text>
+          <text x="${PL-4}" y="${PT+ch}" text-anchor="end" fill="var(--muted-foreground)" font-size="12">0</text>
+          <text x="${PL}" y="${H-4}" fill="var(--muted-foreground)" font-size="12">24/12 05h</text>
+          <text x="${divX+3}" y="${H-4}" fill="var(--muted-foreground)" font-size="12">25/12</text>
+          <text x="${W-PR}" y="${H-4}" text-anchor="end" fill="var(--muted-foreground)" font-size="12">09h</text>
+          ${bars}
+        </svg>`;
+    }
+
+    function siteTechPill(has, liveCnt, totalSec, label, stCode) {
+      if (!has) return `<span class="tech-pill c-off">${label}</span>`;
+      if (liveCnt > 0) return `<span class="tech-pill c-live">${label} ${liveCnt}/${totalSec}</span>`;
+      const cls = stCode === 'live' ? 'c-deploy' : (ST[stCode]?.cls || 'c-deploy');
+      return `<span class="tech-pill ${cls}">${label}</span>`;
+    }
+
+    function renderSites() {
+      const q = document.getElementById('s-q').value.trim().toLowerCase();
+      const ld = document.getElementById('s-lead').value;
+      const tc = document.getElementById('s-tech').value;
+      const st = document.getElementById('s-status').value;
+
+      const rows = appData.sites.filter(s => {
+        const mq = !q || [s.id, s.name, s.group, s.owner, s.lead, s.ps, s.blocker].join(' ').toLowerCase().includes(q);
+        const ml = ld === 'all' || s.lead === ld;
+        const mt = tc === 'all' || (tc === '3g' && s.t3) || (tc === '4g' && s.t4) || (tc === '5g' && s.t5) || (tc === '700' && s.t7);
+        const ms = st === 'all' || s.status === st;
+        return mq && ml && mt && ms;
+      });
+      document.getElementById('sites-count').textContent = `Hiển thị ${rows.length} / ${appData.sites.length} vị trí`;
+
+      document.getElementById('sites-tbody').innerHTML = rows.map((s, i) => {
+        const m = ST[s.status] || ST.deploy;
+        const statusCell = editMode
+          ? `<select onchange="saveStatus('${s.id}', this.value)" class="px-2 py-1 rounded-md text-xs border border-[var(--border)] bg-[var(--background)] text-[var(--foreground)] cursor-pointer">${Object.entries(ST).map(([k,v]) => `<option value="${k}" ${s.status===k?'selected':''}>${v.label}</option>`).join('')}</select>`
+          : `<span class="pill ${m.cls}"><span class="dot" style="background:${m.color}"></span>${m.label}</span>`;
+        return `
+          <tr class="row-h">
+            <td class="py-2 px-3 font-mono text-[var(--muted-foreground)]">${i+1}</td>
+            <td class="py-2 px-3 whitespace-nowrap">
+              <div class="font-mono font-bold text-[var(--foreground)]">${s.id}</div>
+              <div class="font-mono text-[var(--primary)]">${s.name}</div>
+            </td>
+            <td class="py-2 px-3 whitespace-nowrap">
+              <div class="font-medium text-[var(--foreground)]">${s.group}</div>
+              <div class="text-[var(--muted-foreground)]">${s.owner} • ${s.s} sec • GĐ${s.phase}</div>
+            </td>
+            <td class="py-2 px-3 whitespace-nowrap">
+              <div class="flex items-center gap-1">
+                ${siteTechPill(s.t3, s.ps3, s.s, '3G', s.status)}
+                ${siteTechPill(s.t4, s.ps4, s.s, '4G', s.status)}
+                ${siteTechPill(s.t5, s.ps5, s.s, '5G', s.status)}
+                ${siteTechPill(s.t7, s.ps7, s.s, '700', s.status)}
+              </div>
+            </td>
+            <td class="py-2 px-3 whitespace-nowrap">${statusCell}<div class="text-[var(--muted-foreground)] mt-0.5">${s.ps}</div></td>
+            <td class="py-2 px-3 whitespace-nowrap"><span class="lead-tag ${leadClass(s.lead)}">${s.lead}</span></td>
+            <td class="py-2 px-3 text-[var(--muted-foreground)] min-w-[230px]">${s.blocker}</td>
+          </tr>
+        `;
+      }).join('');
+    }
+    ['s-q','s-lead','s-tech','s-status'].forEach(id => {
+      document.getElementById(id).addEventListener('input', renderSites);
+      document.getElementById(id).addEventListener('change', renderSites);
+    });
+
+    function renderMap() {
+      const ph = document.getElementById('map-ph').value;
+      const zm = document.getElementById('map-zm').checked;
+      const list = appData.sites.filter(s => ph === 'all' || String(s.phase) === ph);
+      const b = zm ? { minLat:10.7685, maxLat:10.7805, minLng:107.0330, maxLng:107.0465 } : { minLat:10.7460, maxLat:10.8095, minLng:107.0080, maxLng:107.0810 };
+      const W = 720, H = 430, P = 34;
+      const px = lng => P + ((lng - b.minLng) / (b.maxLng - b.minLng)) * (W - P * 2);
+      const py = lat => H - P - ((lat - b.minLat) / (b.maxLat - b.minLat)) * (H - P * 2);
+      const t1x = px(107.0394), t1y = py(10.7752), cpbx = px(107.0417), cpby = py(10.7717);
+      const rw1a = [px(107.022), py(10.785)], rw1b = [px(107.058), py(10.799)];
+
+      const nodes = list.map(s => {
+        const x = px(s.lng), y = py(s.lat);
+        if (x < P-10 || x > W-P+10 || y < P-10 || y > H-P+10) return '';
+        const col = (ST[s.status] || ST.deploy).color;
+        const sel = s.id === selId, ibc = s.id.startsWith('IBC'), r = ibc ? 8.5 : (zm ? 7 : 5.8);
+        const showLbl = zm || sel || s.status === 'live' || ibc;
+        const lbl = s.name.startsWith('GĐ2') ? s.id.replace('26DNI','') : s.name;
+        return `<g class="map-node" onclick="selId='${s.id}';renderMap()">
+          ${sel ? `<circle cx="${x}" cy="${y}" r="${r+6}" fill="none" stroke="${col}" stroke-width="2"/>` : ''}
+          ${s.status==='live' ? `<circle cx="${x}" cy="${y}" r="${r+4}" fill="${col}" opacity="0.22"/>` : ''}
+          ${ibc ? `<rect x="${x-r}" y="${y-r}" width="${r*2}" height="${r*2}" rx="3" fill="${col}" stroke="var(--card)" stroke-width="1.6"/>`
+                : `<circle cx="${x}" cy="${y}" r="${r}" fill="${col}" stroke="var(--card)" stroke-width="1.5"/>`}
+          ${showLbl ? `<text x="${x+r+4}" y="${y+4}" fill="var(--foreground)" font-size="12" font-weight="${sel?'700':'500'}">${lbl}</text>` : ''}
+          <title>${s.id} (${s.name}) — Chủ trì: ${s.lead}</title>
+        </g>`;
+      }).join('');
+
+      document.getElementById('map-wrap').innerHTML = `
+        <svg viewBox="0 0 ${W} ${H}" class="w-full h-auto min-w-[480px] block select-none">
+          <line x1="${rw1a[0]}" y1="${rw1a[1]}" x2="${rw1b[0]}" y2="${rw1b[1]}" stroke="var(--muted-foreground)" stroke-width="${zm?12:6}" stroke-linecap="round" opacity="0.15"/>
+          <ellipse cx="${t1x}" cy="${t1y}" rx="${zm?112:26}" ry="${zm?70:17}" fill="var(--primary)" opacity="0.09" stroke="var(--primary)" stroke-dasharray="4 3"/>
+          <text x="${t1x}" y="${t1y-(zm?76:21)}" text-anchor="middle" fill="var(--primary)" font-size="12" font-weight="600">Nhà ga T1 (10 Cầu + IBC)</text>
+          <rect x="${cpbx-(zm?50:13)}" y="${cpby-(zm?28:8)}" width="${zm?100:26}" height="${zm?56:16}" rx="5" fill="var(--warning)" opacity="0.12" stroke="var(--warning)"/>
+          <text x="${cpbx}" y="${cpby+(zm?42:21)}" text-anchor="middle" fill="var(--warning)" font-size="12" font-weight="600">Nhà xe &amp; TTTM</text>
+          ${nodes}
+        </svg>`;
+
+      const s = appData.sites.find(x => x.id === selId) || appData.sites[0];
+      const m = ST[s.status] || ST.deploy;
+      document.getElementById('map-card').innerHTML = `
+        <div class="space-y-3">
+          <div class="flex items-start justify-between gap-2">
+            <div>
+              <div class="text-xs font-mono text-[var(--muted-foreground)]">${s.id} • GĐ${s.phase}</div>
+              <h3 class="text-base font-bold text-[var(--foreground)]">${s.name}</h3>
+              <div class="text-xs text-[var(--muted-foreground)]">${s.group} • ${s.owner} (${s.s} sec)</div>
+            </div>
+            <span class="pill ${m.cls}"><span class="dot" style="background:${m.color}"></span>${m.label}</span>
+          </div>
+          <div class="flex flex-wrap items-center gap-1.5">
+            ${siteTechPill(s.t3, s.ps3, s.s, '3G', s.status)}
+            ${siteTechPill(s.t4, s.ps4, s.s, '4G', s.status)}
+            ${siteTechPill(s.t5, s.ps5, s.s, '5G', s.status)}
+            ${siteTechPill(s.t7, s.ps7, s.s, '700', s.status)}
+          </div>
+          <div class="flex items-center gap-2 text-xs">
+            <span class="text-[var(--muted-foreground)]">Đơn vị chủ trì gỡ vướng:</span>
+            <span class="lead-tag ${leadClass(s.lead)}">${s.lead}</span>
+          </div>
+          <div class="p-2.5 rounded-lg bg-[var(--card)] border border-[var(--border)] text-xs space-y-1.5">
+            <div><b class="text-[var(--foreground)]">Đã phát sóng đến đâu:</b> <span class="text-[var(--muted-foreground)]">${s.ps}</span></div>
+            <div><b class="text-[var(--foreground)]">Đang vướng gì:</b> <span class="text-[var(--muted-foreground)]">${s.blocker}</span></div>
+          </div>
+        </div>
+        ${editMode ? `
+          <div class="pt-2 border-t border-[var(--border)] space-y-1">
+            <label class="text-xs text-[var(--muted-foreground)] block">Cập nhật &amp; đẩy lên Cloud:</label>
+            <select onchange="saveStatus('${s.id}', this.value)" class="w-full px-2.5 py-1.5 text-xs rounded-lg border border-[var(--border)] bg-[var(--card)] text-[var(--foreground)]">
+              ${Object.entries(ST).map(([k,v]) => `<option value="${k}" ${s.status===k?'selected':''}>${v.label}</option>`).join('')}
+            </select>
+          </div>` : `<div class="pt-2 border-t border-[var(--border)] text-xs text-[var(--muted-foreground)]">Bật chế độ <b>Chỉnh sửa</b> trên thanh tiêu đề để cập nhật trực tiếp.</div>`}
+      `;
+    }
+    ['map-ph','map-zm'].forEach(id => document.getElementById(id).addEventListener('change', renderMap));
+
+    function exportCSV() {
+      const hdr = ['Ma_PTM','Sitename','Nhom_Hang_Muc','Chu_CSHT','Giai_Doan','So_Sector','Co_3G','Co_4G','Co_5G_2600','Co_700','Da_PS_3G','Da_PS_4G','Da_PS_5G','Da_PS_700','Trang_Thai','Don_Vi_Chu_Tri','Da_PS_Den_Dau','Vuong_Mac_Can_Lam'];
+      const lines = [hdr.join(',')].concat(appData.sites.map(s =>
+        [s.id,s.name,s.group,s.owner,'GĐ'+s.phase,s.s,s.t3?'Có':'Không',s.t4?'Có':'Không',s.t5?'Có':'Không',s.t7?'Có':'Không',s.ps3,s.ps4,s.ps5,s.ps7,(ST[s.status]||ST.deploy).label,s.lead,s.ps,s.blocker]
+          .map(v => '"' + String(v??'').replace(/"/g,'""') + '"').join(',')
+      ));
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(new Blob(['\uFEFF' + lines.join('\n')], {type:'text/csv;charset=utf-8;'}));
+      a.download = 'Tien_Do_3G_4G_5G_SB_Long_Thanh.csv';
+      a.click();
+    }
+
+    function applyTheme(dark) {
+      document.documentElement.classList.toggle('dark', dark);
+      const b = document.getElementById('theme-btn');
+      if (b) b.textContent = dark ? 'Sáng' : 'Tối';
+    }
+    function toggleTheme() {
+      const dark = !document.documentElement.classList.contains('dark');
+      applyTheme(dark);
+      try { localStorage.setItem('sblt_theme', dark ? 'dark' : 'light'); } catch {}
+    }
+    (function initTheme() {
+      let saved = null;
+      try { saved = localStorage.getItem('sblt_theme'); } catch {}
+      applyTheme(saved === 'dark');
+    })();
+
+    function renderAll() { renderOverview(); renderMiniChart(); renderSites(); renderMap(); }
+    renderAll();
+    pullFromCloud(false);
+    setInterval(() => { if (document.visibilityState === 'visible') pullFromCloud(false); }, 60000);
+  </script>
+</body>
+</html>
